@@ -3,10 +3,8 @@ package org.example.controller;
 import org.example.DatabasesUtil;
 import org.example.Icons.CircleIcon;
 import org.example.Icons.StarIcon;
-import org.example.MItem;
 import org.example.model.ExplorerModel;
 import org.example.model.ItemModel;
-import org.example.view.ExplorerView;
 import org.example.view.Item;
 
 import javax.swing.*;
@@ -15,7 +13,6 @@ import java.awt.event.*;
 import java.beans.PropertyChangeEvent;
 import java.io.File;
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.List;
 
 public class ItemController {
@@ -115,44 +112,7 @@ public class ItemController {
         model.isFavourite = status;
     }
 
-    private void openFolder(){
-
-        if(view.file == null){return;}
-
-        JPanel fileView_p = (JPanel) view.getParent();
-
-        fileView_p.removeAll();
-        fileView_p.repaint();
-        fileView_p.revalidate();
-
-        SwingWorker<Void, MItem> worker = new SwingWorker<Void, MItem>() {
-            @Override
-            public Void doInBackground() {
-
-                for (File a : Arrays.stream(view.file.listFiles()).sorted(new ExplorerModel.CompareItems()).toList())
-                {
-                    System.out.println("Adding: " + a.getName() + ", to:" + fileView_p.getParent());
-                    publish(new MItem(a));
-                }
-                return null;
-            }
-
-            @Override
-            protected void process(List<MItem> chunks) {
-                for(MItem a : chunks){
-                    fileView_p.add(a);
-                }
-                fileView_p.revalidate();
-            }
-
-            @Override
-            protected void done() {
-                return;
-            }
-        };
-        worker.execute();
-    }
-
+    
     public Item getItem(){return view;}
 
     public class MouseHandlerClass implements MouseMotionListener, MouseListener {
