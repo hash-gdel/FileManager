@@ -105,9 +105,7 @@ public final class DatabasesUtil {
 
         try {
             while (resultSet.next()){
-//                int id = resultSet.getInt("id");
                 boolean isShortcut = resultSet.getBoolean("isShortcut");
-//                String DisplayName = resultSet.getString("DisplayName");
                 String folderPath = resultSet.getString("FolderPath");
                 if(!(new File(folderPath)).exists()){
                     toDelete.add(folderPath);

@@ -46,7 +46,14 @@ Reference: [Code Quality Baseline](metrics/baseline/BASELINE.md).
 - **Solution:** Introduced descriptive variable names, consistent camelCase naming and named constants for color generation and search timeout.
 - **Validation:** Regression tests covering color generation and automatic search text clearing.
 - **Result:** Improved code readability and understandability without modifying existing functionality.
+## 3. YAGNI — You Aren't Gonna Need It
 
+### Dead Code Removal
+
+- **Problem:** Unused methods, unnecessary imports, empty source files and obsolete commented-out code.
+- **Technique:** Remove Dead Code.
+- **Solution:** Removed the unused `openFolder()` method from `ItemController`, deleted the empty `FileSystemModel.java` file and cleaned unnecessary imports and commented-out statements.
+- **Result:** Net reduction of 48 physical source lines across six files, reducing unnecessary code and maintenance overhead.
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.

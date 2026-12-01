@@ -1,6 +1,6 @@
 package org.example.model;
 
-import javax.swing.event.SwingPropertyChangeSupport;
+
 import java.beans.PropertyChangeListener;
 
 public interface Model {

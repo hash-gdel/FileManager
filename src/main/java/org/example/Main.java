@@ -7,10 +7,7 @@ import org.example.model.MyTabbedPaneModel;
 
 import javax.swing.*;
 import java.awt.*;
-import java.io.File;
-import java.io.IOException;
 import java.net.URL;
-import java.util.ArrayList;
 
 import org.example.view.MyTabbedPaneView;
 
