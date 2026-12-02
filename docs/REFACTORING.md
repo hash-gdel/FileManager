@@ -98,6 +98,25 @@ Reference: [Code Quality Baseline](metrics/baseline/BASELINE.md).
 | Encapsulated public attributes | 2 |
 | Protected selection event payload locations | 5 |
 
+## 6. Error Handling and Logging
+
+### Consistent Logging
+
+- **Affected classes:** FileSystemUtil, SQLiteManage and DatabasesUtil.
+- **Problem:** Excessive stack traces, unnecessary debugging output and inconsistent error messages.
+- **Solution:** Replaced direct console output with Java's built-in logging API, introduced appropriate logging levels and provided contextual exception messages.
+- **Principles:** KISS, DRY, YAGNI and Principle of Least Astonishment.
+- **Validation:** Automated logging test and existing regression tests.
+
+| Direct console-output lines | Before | After |
+|---|---:|---:|
+| FileSystemUtil | 4 | 0 |
+| SQLiteManage | 26 | 0 |
+| DatabasesUtil | 3 | 0 |
+| Project total | 55 | 22 |
+
+**Result:** Eliminated direct console output in the targeted classes and reduced project-wide matching lines by 60%. Diagnostic information remains available through appropriate logging levels. Existing exception propagation and recovery behavior remain unchanged.
+
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.
