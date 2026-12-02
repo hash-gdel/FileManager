@@ -55,7 +55,7 @@ class FileSystemLoggingTest {
 
                 () -> assertTrue(records.stream().anyMatch(record ->
                         record.getLevel() == Level.WARNING
-                        && record.getMessage().contains("copy")
+                        && record.getMessage().contains("move")
                         && record.getThrown() == null)),
 
                 () -> assertTrue(records.stream().anyMatch(record ->

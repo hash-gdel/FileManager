@@ -117,6 +117,41 @@ Reference: [Code Quality Baseline](metrics/baseline/BASELINE.md).
 
 **Result:** Eliminated direct console output in the targeted classes and reduced project-wide matching lines by 60%. Diagnostic information remains available through appropriate logging levels. Existing exception propagation and recovery behavior remain unchanged.
 
+## 7. Defensive Programming and File Operation Safety
+
+### Safe File Operations
+
+- **Affected class:** FileSystemUtil.
+- **Problem:** Unsafe destination replacement, recursive copying, overlapping selections and symbolic link traversal could cause data loss.
+- **Solution:** Introduced path validation, destination conflict rejection, temporary copy staging, native filesystem moves and safe directory traversal.
+- **Principles:** Defensive Programming, SRP, DRY, KISS, YAGNI and Principle of Least Astonishment.
+- **Testing approach:** Test-Driven Development and regression testing.
+
+### Improvements
+
+- Reject existing destination paths instead of overwriting them.
+- Reject copying directories into their own descendants.
+- Validate overlapping move selections before modifying files.
+- Stage copies before publishing their contents.
+- Attempt to clean up incomplete copies.
+- Use native moves when source and destination are on the same filesystem.
+- Preserve supported file attributes and directory modification timestamps.
+- Handle symbolic links without following their targets.
+
+### Automated Tests
+
+| Test group | Added test executions |
+|---|---:|
+| File operation safety | 8 |
+| Recovery and overlapping selections | 4 |
+| Metadata preservation | 2 |
+| Symbolic links and path aliases | 6 |
+| Total | 20 |
+
+### Limitations
+
+File operations are not fully transactional. Concurrent filesystem changes, system crashes and cleanup failures may affect recovery. Metadata preservation depends on filesystem support. Cross-filesystem transfers require separate environment-specific validation.
+
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.
