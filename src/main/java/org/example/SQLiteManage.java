@@ -2,9 +2,14 @@ package org.example;
 
 import java.io.File;
 import java.sql.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 
 public class SQLiteManage {
+
+    private static final Logger LOGGER =
+            Logger.getLogger(SQLiteManage.class.getName());
 
     public static final String TAG_TABLE = "tag";
     public static final String TAG_INFO_TABLE = "tag_info";
@@ -33,16 +38,16 @@ public class SQLiteManage {
             File dbFolder = new File(appDataPath + "/");
             if(!(dbFolder.exists())) {
                 if (!(dbFolder.mkdirs())) {
-                    System.out.println("Error on creating database folder");
+                    LOGGER.severe("Failed to create database folder");
                 }
             }
 
             String url = String.format("jdbc:sqlite:%s/main_database.sqlite", appDataPath);
             connection = DriverManager.getConnection(url);
 
-            System.out.println("Connessione stabilita.");
+            LOGGER.fine("Database connection established");
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to connect to database", e);
         }
     }
 
@@ -75,9 +80,9 @@ public class SQLiteManage {
 
         try (Statement stmt = connection.createStatement()) {
             stmt.execute(sql);
-            System.out.println("Tabella creata.");
+            LOGGER.fine("Database table created: " + table);
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to create database table", e);
         }
     }
 
@@ -89,8 +94,7 @@ public class SQLiteManage {
             preparedStatement.setString(3, filePath);
             preparedStatement.execute();
         } catch (SQLException e) {
-            System.out.println("Error on insert favourite row:\n" + insertSQL);
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to insert favourite", e);
         }
     }
 
@@ -102,8 +106,7 @@ public class SQLiteManage {
             preparedStatement.setInt(3, TaggedElements);
             preparedStatement.execute();
         } catch (SQLException e) {
-            System.out.println("Error on insert favourite row:\n" + insertSQL);
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to insert tag information", e);
         }
     }
 
@@ -114,8 +117,7 @@ public class SQLiteManage {
             preparedStatement.setString(2, FilePath);
             preparedStatement.execute();
         } catch (SQLException e) {
-            System.out.println("Error on insert favourite row:\n" + insertSQL);
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to insert file-tag association", e);
         }
     }
 
@@ -125,16 +127,14 @@ public class SQLiteManage {
             preparedStatement.setString(1, filePath);
             preparedStatement.execute();
         } catch (SQLException e) {
-            System.out.println("Error on delete file path:\n" + insertSQL);
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to remove file from tag table", e);
         }
         insertSQL = "DELETE from %s where  FolderPath = ?;".formatted(SQLiteManage.FAVOURITES_TABLE);
         try (PreparedStatement preparedStatement = connection.prepareStatement(insertSQL)) {
             preparedStatement.setString(1, filePath);
             preparedStatement.execute();
         } catch (SQLException e) {
-            System.out.println("Error on delete file path:\n" + insertSQL);
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to remove file from favourites table", e);
         }
     }
 
@@ -145,8 +145,7 @@ public class SQLiteManage {
             preparedStatement.setBoolean(2, isShortcut);
             preparedStatement.execute();
         } catch (SQLException e) {
-            System.out.println("Error on insert favourite row:\n" + insertSQL);
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to remove favourite or shortcut", e);
         }
     }
 
@@ -157,8 +156,7 @@ public class SQLiteManage {
             preparedStatement.setInt(2, tagID);
             preparedStatement.execute();
         } catch (SQLException e) {
-            System.out.println("Error on deleting row:\n" + insertSQL);
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to remove tag from file", e);
         }
     }
 
@@ -168,16 +166,14 @@ public class SQLiteManage {
             preparedStatement.setString(1, tagName);
             preparedStatement.execute();
         } catch (SQLException e) {
-            System.out.println("Error on deleting row:\n" + insertSQL);
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to delete tag information", e);
         }
         String insertSQL_2 = "DELETE FROM %s WHERE TagID = ?;".formatted(SQLiteManage.TAG_TABLE);
         try (PreparedStatement preparedStatement = connection.prepareStatement(insertSQL_2)) {
             preparedStatement.setInt(1, DatabasesUtil.getTagIdFromString(tagName));
             preparedStatement.execute();
         } catch (SQLException e) {
-            System.out.println("Error on deleting row:\n" + insertSQL_2);
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to delete file-tag associations", e);
         }
     }
     public boolean checkTableExist(String name) {
@@ -187,7 +183,7 @@ public class SQLiteManage {
             ResultSet rs = preparedStatement.executeQuery();
             return rs.next();
         } catch (SQLException e) {
-            System.out.println("Error on checkTableExist: " + e.getMessage());
+            LOGGER.log(Level.WARNING, "Failed to check whether table exists", e);
         }
         return false;
     }
@@ -200,7 +196,7 @@ public class SQLiteManage {
             ResultSet rs = stmt.executeQuery(sql);
             return rs;
         }catch (Exception e){
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.WARNING, "Failed to retrieve table content", e);
         }
         return null;
     }
@@ -211,7 +207,7 @@ public class SQLiteManage {
                 connection.close();
             }
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.WARNING, "Failed to close database connection", e);
         }
     }
 }

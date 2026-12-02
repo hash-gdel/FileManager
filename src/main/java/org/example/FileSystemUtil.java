@@ -7,10 +7,15 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import static java.nio.file.FileVisitResult.CONTINUE;
 
 public class FileSystemUtil {
+
+    private static final Logger LOGGER =
+            Logger.getLogger(FileSystemUtil.class.getName());
 
     public static void copyFolder(File folderSrc, File folderDest) throws IOException {
         folderCopyUsingNIOFilesClass(folderSrc, folderDest);
@@ -23,7 +28,11 @@ public class FileSystemUtil {
         }else {
             deleteRes = item.delete();
         }
-        System.out.println("Result of deleting: " + deleteRes);
+        if (deleteRes) {
+            LOGGER.fine("Deleted: " + item);
+        } else {
+            LOGGER.warning("Failed to delete: " + item);
+        }
         return deleteRes;
     }
 
@@ -72,13 +81,9 @@ public class FileSystemUtil {
             return true;
 
         } catch (IOException e) {
-            if (directory) {
-                System.out.println("Error on coping: " + file);
-            } else {
-                System.out.println("Error on item coping");
-            }
-
-            e.printStackTrace();
+            LOGGER.warning("Failed to copy " + file
+                    + " to " + destination + ": " + e.getMessage());
+            LOGGER.log(Level.FINE, "Copy failure details", e);
             return false;
         }
     }

@@ -6,8 +6,13 @@ import java.io.File;
 import java.sql.ResultSet;
 import java.util.*;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public final class DatabasesUtil {
+
+    private static final Logger LOGGER =
+            Logger.getLogger(DatabasesUtil.class.getName());
 
     private static final int MIN_COLOR_COMPONENT = 64;
     private static final int COLOR_COMPONENT_RANGE = 190;
@@ -61,7 +66,7 @@ public final class DatabasesUtil {
                 tagsColorMap.put(tagName, tagColor);
             }
         }catch (Exception e){
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to load tag information", e);
         }
     }
 
@@ -83,7 +88,7 @@ public final class DatabasesUtil {
                 addTagAssociation(filePath, tagId);
             }
         } catch (Exception e) {
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to load file-tag associations", e);
         }
 
         for (String s : toDelete) {
@@ -118,7 +123,7 @@ public final class DatabasesUtil {
                 }
             }
         }catch (Exception e){
-            System.out.println(e.getMessage());
+            LOGGER.log(Level.SEVERE, "Failed to load favourites and shortcuts", e);
         }
         for(String s : toDelete){
             removeFileFromTables(s);
