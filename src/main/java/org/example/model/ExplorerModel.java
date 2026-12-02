@@ -44,7 +44,9 @@ public class ExplorerModel implements Model {
 
     }
 
-    public List<ItemModel> getSelectedItems(){return selectedItems;}
+    public List<ItemModel> getSelectedItems() {
+        return Collections.unmodifiableList(selectedItems);
+    }
 
     public void setDraggingItems() {
         draggingItems.clear();
@@ -64,8 +66,9 @@ public class ExplorerModel implements Model {
 
     public boolean getDraggedType(){return fileInDraggedItems;}
 
-    public List<ItemModel> getDraggingItems(){
-        return draggingItems;}
+    public List<ItemModel> getDraggingItems() {
+        return Collections.unmodifiableList(draggingItems);
+    }
 
     public void draggingSelectionRectangle(Rectangle selection){
         propertyChangeSupport.firePropertyChange(ExplorerModel.DRAGGING_SELECTION_ACTION, null, selection);
@@ -75,7 +78,7 @@ public class ExplorerModel implements Model {
     public void setItemSelected(boolean itemSelected, ItemModel itemModel){
         if(itemSelected && !(selectedItems.contains(itemModel))){
             selectedItems.add(itemModel);
-            propertyChangeSupport.firePropertyChange(ExplorerModel.SELECTION_UPDATE, null, selectedItems);
+            propertyChangeSupport.firePropertyChange(ExplorerModel.SELECTION_UPDATE, null, getSelectedItems());
         }else if(selectedItems.contains(itemModel) && !itemSelected){
             selectedItems.remove(itemModel);
             propertyChangeSupport.firePropertyChange(ExplorerModel.DESELECT_ITEM, null, itemModel);
@@ -89,19 +92,19 @@ public class ExplorerModel implements Model {
                 propertyChangeSupport.firePropertyChange(ExplorerModel.DESELECT_ITEM, null, model);
             }
             else{ selectedItems.add(model);}
-            propertyChangeSupport.firePropertyChange(ExplorerModel.SELECTION_UPDATE, null, selectedItems);
+            propertyChangeSupport.firePropertyChange(ExplorerModel.SELECTION_UPDATE, null, getSelectedItems());
         }
         else{
-            propertyChangeSupport.firePropertyChange(ExplorerModel.REMOVE_ALL_SELECTION, null, selectedItems);
+            propertyChangeSupport.firePropertyChange(ExplorerModel.REMOVE_ALL_SELECTION, null, getSelectedItems());
             selectedItems = new ArrayList<>();
             selectedItems.add(model);
-            propertyChangeSupport.firePropertyChange(ExplorerModel.SELECTION_UPDATE, null, selectedItems);
+            propertyChangeSupport.firePropertyChange(ExplorerModel.SELECTION_UPDATE, null, getSelectedItems());
         }
 
     }
 
     public void clearSelection(){
-        propertyChangeSupport.firePropertyChange(ExplorerModel.REMOVE_ALL_SELECTION, null, selectedItems);
+        propertyChangeSupport.firePropertyChange(ExplorerModel.REMOVE_ALL_SELECTION, null, getSelectedItems());
         selectedItems = new ArrayList<>();
     }
 

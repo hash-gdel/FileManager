@@ -24,9 +24,9 @@ public class ItemModel implements Model {
     private SwingPropertyChangeSupport propertyChangeSupport = new SwingPropertyChangeSupport(this);
 
     private File file = null;
-    public boolean isFavourite = false;
+    private boolean isFavourite = false;
     private List<String> subTags = new ArrayList<>();
-    public Map<String, String> tagsMap;
+    private Map<String, String> tagsMap;
 
     private File lastOpenedFolder = null;
 
@@ -79,6 +79,10 @@ public class ItemModel implements Model {
     }
 
     public boolean isFavourite(){return isFavourite;}
+
+    public Map<String, String> getTagColors() {
+        return tagsMap;
+    }
 
     public void refreshTags(){
         subTags = DatabasesUtil.getSubsTags(file);

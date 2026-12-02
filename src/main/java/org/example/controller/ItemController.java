@@ -68,7 +68,7 @@ public class ItemController {
 
     private void setTagsMenu(){
         view.getPopupMenu().removeAll();
-        model.tagsMap.forEach((key, value) -> {
+        model.getTagColors().forEach((key, value) -> {
             JCheckBoxMenuItem tmp = new JCheckBoxMenuItem(key);
             tmp.setIcon(new CircleIcon(DatabasesUtil.getColorFromTag(key)));
             tmp.addActionListener(this::tagSelected);
@@ -109,7 +109,6 @@ public class ItemController {
 
     private void setStarStatus(boolean status){
         ((StarIcon) starButton.getIcon()).setIsSelected(status);
-        model.isFavourite = status;
     }
 
     

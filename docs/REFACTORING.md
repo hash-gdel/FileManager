@@ -81,6 +81,23 @@ Reference: [Code Quality Baseline](metrics/baseline/BASELINE.md).
 
 **Result:** Reduced initialization method length by 90.98% and keyboard handling complexity by 70%. The extraction improves method-level readability while increasing some class-level metrics. Further class decomposition is needed to address cohesion and responsibility distribution.
 
+## 5. Information Hiding and Encapsulation
+
+### Protection of Mutable State
+
+- **Affected classes:** DatabasesUtil, ExplorerModel, ItemModel and ItemController.
+- **Problem:** Public mutable attributes and getters exposing internal collections.
+- **Techniques:** Encapsulate Field, Encapsulate Collection and Defensive Copy.
+- **Solution:** Protected collections using unmodifiable views, protected nested file-tag lists using defensive copies and replaced direct attribute access with controlled methods.
+- **Validation:** Automated tests covering external collection modification and selection event payloads.
+- **Result:** Improved information hiding and reduced the risk of inconsistent internal state.
+
+| Encapsulation improvement | Count |
+|---|---:|
+| Protected collection getters | 7 |
+| Encapsulated public attributes | 2 |
+| Protected selection event payload locations | 5 |
+
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.

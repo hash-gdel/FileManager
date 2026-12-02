@@ -266,9 +266,13 @@ public final class DatabasesUtil {
 
     public static String getColorFromTag(String tag){return tagsColorMap.get(tag);}
 
-    public static List<File> getShortcutData(){return shortcutFiles;}
+    public static List<File> getShortcutData() {
+        return Collections.unmodifiableList(shortcutFiles);
+    }
 
-    public static List<File> getFavouritesData(){return favouriteFiles;}
+    public static List<File> getFavouritesData() {
+        return Collections.unmodifiableList(favouriteFiles);
+    }
 
     private static boolean colorExist(String color) {
         for(Map.Entry<String, String> val : tagsColorMap.entrySet()){
@@ -302,11 +306,23 @@ public final class DatabasesUtil {
         return String.format("#%02X%02X%02X", red, green, blue);
     }
 
-    public static Map<String, List<Integer>> getFilesTagMap(){return filesTagMap;}
+    public static Map<String, List<Integer>> getFilesTagMap() {
+        Map<String, List<Integer>> copy = new LinkedHashMap<>();
 
-    public static Map<String, Integer> getTagsMap(){return tagsMap;}
+        filesTagMap.forEach((path, tagIds) ->
+                copy.put(path, Collections.unmodifiableList(
+                        new ArrayList<>(tagIds))));
 
-    public static Map<String, String> getTagsColorMap() {return tagsColorMap;}
+        return Collections.unmodifiableMap(copy);
+    }
+
+    public static Map<String, Integer> getTagsMap() {
+        return Collections.unmodifiableMap(tagsMap);
+    }
+
+    public static Map<String, String> getTagsColorMap() {
+        return Collections.unmodifiableMap(tagsColorMap);
+    }
 
     public static List<File> getFilesFromTags(List<String> selectedTags){
         Set<File> matchingFiles = new HashSet<>();
