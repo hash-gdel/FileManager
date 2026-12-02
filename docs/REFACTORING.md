@@ -54,6 +54,33 @@ Reference: [Code Quality Baseline](metrics/baseline/BASELINE.md).
 - **Technique:** Remove Dead Code.
 - **Solution:** Removed the unused `openFolder()` method from `ItemController`, deleted the empty `FileSystemModel.java` file and cleaned unnecessary imports and commented-out statements.
 - **Result:** Net reduction of 48 physical source lines across six files, reducing unnecessary code and maintenance overhead.
+## 4. Method Decomposition
+
+### ExplorerController
+
+- **Problem:** Long methods and complex keyboard event handling.
+- **Technique:** Extract Method.
+- **Principles:** SRP, KISS and Abstraction.
+- **Solution:** Decomposed controller initialization and keyboard event handling into ten focused private methods.
+
+| Method metric | Before | After |
+|---|---:|---:|
+| initController LOC | 122 | 11 |
+| initController CC | 1 | 1 |
+| keyTyped LOC | 54 | 16 |
+| keyTyped CC | 20 | 6 |
+
+| Metric | Controller before | Controller after | MouseHandler before | MouseHandler after |
+|---|---:|---:|---:|---:|
+| LOC | 660 | 690 | 129 | 138 |
+| WMC | 76 | 83 | 45 | 48 |
+| CBO | 13 | 13 | 7 | 8 |
+| LCOM | 151 | 226 | 74 | 116 |
+| LCOM* | 0.9108 | 0.9185 | 0.8718 | 0.8958 |
+| RFC | 136 | 143 | 45 | 48 |
+
+**Result:** Reduced initialization method length by 90.98% and keyboard handling complexity by 70%. The extraction improves method-level readability while increasing some class-level metrics. Further class decomposition is needed to address cohesion and responsibility distribution.
+
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.

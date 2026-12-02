@@ -79,10 +79,19 @@ public class ExplorerController {
      * Initializes the controller by setting up event listeners and refreshing lists.
      */
     private void initController() {
-
         textFilteredItems = new ArrayList<>();
         draggingRectangle = null;
 
+        initializeShortcutTabs();
+        registerModelListeners();
+        initializeTree();
+        registerFileViewListeners();
+        refreshSidebar();
+        initializeTagInput();
+        initializeNavigation();
+    }
+
+    private void initializeShortcutTabs() {
         leftShortcut = view.getShortcutTabs();
         leftShortcut.addMouseListener(new MouseListener() {
             @Override
@@ -109,7 +118,9 @@ public class ExplorerController {
 
             }
         });
+    }
 
+    private void registerModelListeners() {
         model.addPropertyChangeListener(ExplorerModel.NEW_SHORTCUT, this::newShortcutTab);
         model.addPropertyChangeListener(ExplorerModel.TREE_INIT, this::treeInitialized);
         model.addPropertyChangeListener(ExplorerModel.NEW_ITEM, this::newItem);
@@ -117,8 +128,9 @@ public class ExplorerController {
         model.addPropertyChangeListener(ExplorerModel.SELECTION_UPDATE, this::selectionListUpdate);
         model.addPropertyChangeListener(ExplorerModel.REMOVE_ALL_SELECTION, this::clearSelection);
         model.addPropertyChangeListener(ExplorerModel.DESELECT_ITEM, this::deselectItem);
+    }
 
-
+    private void initializeTree() {
         tree = view.getTree();
         DefaultMutableTreeNode root = model.createTree(new File("This Computer"));
 
@@ -130,19 +142,25 @@ public class ExplorerController {
 //        ((DefaultTreeModel) tree.getModel()).setRoot(root);
 
         tree.addTreeSelectionListener(this::treeSelectionChange);
+    }
 
+    private void registerFileViewListeners() {
         MouseHandlerClass handlerClass = new MouseHandlerClass();
 
         view.fileView_p.addMouseMotionListener(handlerClass);
         view.fileView_p.addMouseListener(handlerClass);
         view.fileView_p.addFocusListener(handlerClass);
         view.fileView_p.addKeyListener(handlerClass);
+    }
 
+    private void refreshSidebar() {
         refreshTagsList();
         refreshShortcutList();
         refreshDisksList();
         refreshCloudList();
+    }
 
+    private void initializeTagInput() {
         view.getNewTagText().addActionListener(this::newTagConfirmed);
         view.getNewTagText().addKeyListener(new KeyListener() {
             @Override
@@ -165,7 +183,9 @@ public class ExplorerController {
 
             }
         });
+    }
 
+    private void initializeNavigation() {
         navigationPathField = view.getNavigationPathTextField();
         navigationButtons = view.getNavigationButtons();
         navigationSearchField = view.getNavigationSearchField();
@@ -929,23 +949,11 @@ public class ExplorerController {
         public void keyTyped(KeyEvent e) {
             char keyChar = e.getKeyChar();
 
-            switch (keyChar){
+            switch (keyChar) {
                 case KeyEvent.VK_ENTER:
-                    ItemModel itemModel = model.getSelectedItems().get(0);
-                    if(itemModel != null) {
-                        if(itemModel.getFile().isDirectory()){
-                            showFolder(itemModel.getFile());
-                        }else {
-                            try {
-                                Desktop.getDesktop().open(itemModel.getFile());
-                            } catch (IOException ex) {
-                                System.out.println("Error on opening file:");
-                                ex.printStackTrace();
-                            }
-                        }
-                    }
-                    model.clearSelection();
+                    openSelectedItem();
                     return;
+
                 case KeyEvent.VK_BACK_SPACE:
                     Path opened = model.getOpenedFolder().toPath();
                     showFolder(opened.getParent().toFile());
@@ -956,25 +964,51 @@ public class ExplorerController {
                     return;
 
                 case KeyEvent.VK_SPACE:
-                    if(model.getSelectedItems().size() == 1 && textFilteredItems != null) {
-                        int index = textFilteredItems.indexOf(textFilteredItems.stream()
-                                .filter(elem -> ((ItemModel) elem.getModel()).getFile()
-                                        .equals(model.getSelectedItems().get(0).getFile())).toList().get(0));
-
-                        if(index == -1){return;}
-                        ItemModel newSelection = (ItemModel) textFilteredItems.get((index+1) % textFilteredItems.size())
-                                    .getModel();
-                        if(newSelection == null){return;}
-                        model.clearSelection();
-                        model.setItemSelected(true, newSelection);
-                        focusToSelectionIndex(
-                                getIndexFromMItem(textFilteredItems.get((index+1) % textFilteredItems.size())));
-                    }
+                    selectNextMatchingItem();
                     return;
+
                 case KeyEvent.VK_ESCAPE:
                     view.searchText.reset();
             }
 
+            handleSearchCharacter(keyChar);
+        }
+
+        private void openSelectedItem() {
+            ItemModel itemModel = model.getSelectedItems().get(0);
+            if(itemModel != null) {
+                if(itemModel.getFile().isDirectory()){
+                    showFolder(itemModel.getFile());
+                }else {
+                    try {
+                        Desktop.getDesktop().open(itemModel.getFile());
+                    } catch (IOException ex) {
+                        System.out.println("Error on opening file:");
+                        ex.printStackTrace();
+                    }
+                }
+            }
+            model.clearSelection();
+        }
+
+        private void selectNextMatchingItem() {
+            if(model.getSelectedItems().size() == 1 && textFilteredItems != null) {
+                int index = textFilteredItems.indexOf(textFilteredItems.stream()
+                        .filter(elem -> ((ItemModel) elem.getModel()).getFile()
+                                .equals(model.getSelectedItems().get(0).getFile())).toList().get(0));
+
+                if(index == -1){return;}
+                ItemModel newSelection = (ItemModel) textFilteredItems.get((index+1) % textFilteredItems.size())
+                            .getModel();
+                if(newSelection == null){return;}
+                model.clearSelection();
+                model.setItemSelected(true, newSelection);
+                focusToSelectionIndex(
+                        getIndexFromMItem(textFilteredItems.get((index+1) % textFilteredItems.size())));
+            }
+        }
+
+        private void handleSearchCharacter(char keyChar) {
             if((keyChar < 'a' || keyChar > 'z') &&
                     (keyChar < 'A' || keyChar > 'Z') &&
                     (keyChar < '0' || keyChar > '9')){
