@@ -83,6 +83,27 @@ class DatabasesUtilTest {
             assertTrue(green >= 64 && green <= 253);
             assertTrue(blue >= 64 && blue <= 253);
 
+            assertAll(
+                () -> assertThrows(UnsupportedOperationException.class,
+                        () -> DatabasesUtil.getTagsMap().clear()),
+
+                () -> assertThrows(UnsupportedOperationException.class,
+                        () -> DatabasesUtil.getTagsColorMap().clear()),
+
+                () -> assertThrows(UnsupportedOperationException.class,
+                        () -> DatabasesUtil.getFilesTagMap()
+                                .get(first.getPath()).clear()),
+
+                () -> assertThrows(UnsupportedOperationException.class,
+                        () -> DatabasesUtil.getFilesTagMap().clear()),
+
+                () -> assertThrows(UnsupportedOperationException.class,
+                        () -> DatabasesUtil.getShortcutData().clear()),
+
+                () -> assertThrows(UnsupportedOperationException.class,
+                        () -> DatabasesUtil.getFavouritesData().clear())
+            );
+
         } finally {
             System.setProperty("user.home", originalHome);
         }
