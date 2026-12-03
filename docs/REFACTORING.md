@@ -223,6 +223,88 @@ The combined LOC increased by 21.2% and WMC by 31.7%. The additional class struc
 
 The facade maintains globally shared service instances. Services still depend directly on SQLiteManage. These dependencies will be addressed separately. Existing tag ID and shortcut management defects remain outside the scope of this decomposition.
 
+## 9. Controller Decomposition and Responsibility Separation
+
+### ExplorerController
+
+- **Problem:** ExplorerController combined navigation, tag management, sidebar management, selection, drag-and-drop and keyboard interactions.
+- **Technique:** Extract Class.
+- **Solution:** Extracted TagController and SidebarController while preserving the existing MVC architecture.
+- **Principles:** SRP, DRY, Information Hiding, High Cohesion, Low Coupling, KISS and YAGNI.
+
+### Architectural Improvements
+
+- TagController manages tag creation, deletion, filtering and input validation.
+- SidebarController manages shortcut, disk and cloud location buttons.
+- ExplorerController retains navigation, file display and coordination.
+- Constructor-injected Consumer and ActionListener callbacks avoid direct reverse dependencies between controllers.
+- Shortcut button creation is centralized to eliminate duplicated logic.
+- Existing event listeners and public controller methods are preserved.
+
+### Regression Testing
+
+Two controller integration tests were introduced to verify tag creation, duplicate rejection, tag deletion, shortcut display and disk button initialization.
+
+The tests interact with Swing components on the Event Dispatch Thread and use temporary database locations.
+
+### Defect Discovered During Testing
+
+The extended test suite exposed inconsistent tag identifiers when initializing a new database. TagService retained its previous maximum tag ID even when the database was empty.
+
+The initialization logic was corrected by resetting the counter before loading tag information and computing the maximum ID instead of relying on row order.
+
+This demonstrates how regression testing can reveal existing defects during structural refactoring.
+
+### CK Metrics
+
+#### ExplorerController
+
+| Metric | Before | After |
+|---|---:|---:|
+| LOC | 690 | 598 |
+| WMC | 83 | 69 |
+| CBO | 13 | 14 |
+| LCOM | 226 | 166 |
+| LCOM* | 0.9185 | 0.9094 |
+| RFC | 143 | 116 |
+
+#### Extracted Controllers
+
+| Metric | TagController | SidebarController |
+|---|---:|---:|
+| LOC | 80 | 32 |
+| WMC | 9 | 8 |
+| CBO | 4 | 4 |
+| LCOM | 1 | 3 |
+| LCOM* | 0.6250 | 0.3333 |
+| RFC | 24 | 11 |
+
+#### Combined Metrics
+
+| Metric | Before | After |
+|---|---:|---:|
+| Top-level LOC | 690 | 710 |
+| Top-level WMC | 83 | 86 |
+| WMC including nested classes | 184 | 187 |
+| Anonymous classes | 10 | 10 |
+| MouseHandlerClass WMC | 48 | 48 |
+
+### Results and Trade-offs
+
+ExplorerController LOC decreased by 13.33%, WMC by 16.87%, LCOM by 26.55% and RFC by 18.88%.
+
+Combined top-level LOC increased by 2.90%. Combined WMC, including nested classes, increased by 1.63%.
+
+The additional class structures and coordination introduce limited overhead while separating independent responsibilities. ExplorerController coupling increased from 13 to 14 because of the new dependencies.
+
+### Remaining Limitations
+
+ExplorerController still has high normalized lack of cohesion. Navigation, keyboard interactions and drag-and-drop remain potential extraction candidates.
+
+Further decomposition was deliberately limited to avoid unnecessary architectural changes and GUI regressions.
+
+The extracted controllers still access the database facade directly. Tag identifier generation also continues to rely on an independent counter rather than database-generated identifiers.
+
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.

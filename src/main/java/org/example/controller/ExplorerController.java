@@ -4,7 +4,6 @@ import org.example.FileSystemUtil;
 import org.example.Layout.WrapLayout;
 import org.example.MItem;
 import org.example.DatabasesUtil;
-import org.example.Utilities.CloudPathFinder;
 import org.example.Utilities.Finder;
 import org.example.model.ItemModel;
 import org.example.ShortcutItem;
@@ -25,7 +24,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.formdev.flatlaf.extras.*;
@@ -44,7 +42,8 @@ public class ExplorerController {
     private JFrame frame;
     private List<MItem> itemList;
     private boolean isLoadingFolder = false;
-    private List<String> selectedTags;
+    private final TagController tagController;
+    private final SidebarController sidebarController;
 
     private Rectangle draggingRectangle;
 
@@ -70,7 +69,10 @@ public class ExplorerController {
         this.model = model;
 
         itemList = new ArrayList<>();
-        selectedTags = new ArrayList<>();
+        tagController = new TagController(
+                view, model, files -> showFilesList(files, null));
+        sidebarController = new SidebarController(
+                view, this::handleLeftPanelClicks);
         initController();
         model.initModel();
     }
@@ -87,7 +89,7 @@ public class ExplorerController {
         initializeTree();
         registerFileViewListeners();
         refreshSidebar();
-        initializeTagInput();
+        tagController.initializeTagInput();
         initializeNavigation();
     }
 
@@ -154,35 +156,8 @@ public class ExplorerController {
     }
 
     private void refreshSidebar() {
-        refreshTagsList();
-        refreshShortcutList();
-        refreshDisksList();
-        refreshCloudList();
-    }
-
-    private void initializeTagInput() {
-        view.getNewTagText().addActionListener(this::newTagConfirmed);
-        view.getNewTagText().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {
-                if(model.isTagDuplicated(view.getNewTagText().getText() + e.getKeyChar())){
-                    System.out.println("DUPLICATED");
-                    view.getNewTagText().setForeground(Color.RED);
-                }else {
-                    view.getNewTagText().setForeground((Color) UIManager.get("TextField.foreground"));
-                }
-            }
-
-            @Override
-            public void keyPressed(KeyEvent e) {
-
-            }
-
-            @Override
-            public void keyReleased(KeyEvent e) {
-
-            }
-        });
+        tagController.refreshTagsList();
+        sidebarController.refresh();
     }
 
     private void initializeNavigation() {
@@ -340,137 +315,12 @@ public class ExplorerController {
     }
 
     /**
-     * Confirms the creation of a new tag.
-     *
-     * @param e the ActionEvent triggered by the new tag text field
-     */
-    private void newTagConfirmed(ActionEvent e){
-        JTextField field = ((JTextField)e.getSource());
-        String newTag = field.getText();
-
-        if(model.isTagDuplicated(newTag)){return;}
-        field.setText("");
-        field.setFocusable(false); field.setFocusable(true);
-
-        model.newTag(newTag, view.getNewTagColor());
-        newTag(newTag, view.getNewTagColor());
-    }
-
-    /**
-     * Refreshes the list of tags.
-     */
-    private void refreshTagsList(){
-
-        for (Map.Entry<String, String> elem : DatabasesUtil.getTagsColorMap().entrySet()){
-            newTag(elem.getKey(), elem.getValue());
-        }
-    }
-
-    /**
-     * Add tag to left panel with filtering feature by clicking it.
-     * Object will be added with mouse listener implemented, on 3rd mouse button
-     * tag will be deleted
-     * @param tagName tag name
-     * @param tagColor tag color
-     */
-    private void newTag(String tagName, String tagColor){
-        JToggleButton tmp = view.addTagItem(tagName, tagColor);
-        tmp.addActionListener(this::tagFilterChanges);
-        tmp.addMouseListener(new MouseListener() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if(SwingUtilities.isRightMouseButton(e)){
-
-                }else if(SwingUtilities.isMiddleMouseButton(e)){
-                    view.removeTagElement(tagName);
-                    model.deleteTag(tagName);
-                }
-            }
-
-            @Override
-            public void mousePressed(MouseEvent e) {
-
-            }
-
-            @Override
-            public void mouseReleased(MouseEvent e) {
-
-            }
-
-            @Override
-            public void mouseEntered(MouseEvent e) {
-
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-
-            }
-        });
-    }
-
-    /**
-     * Handles changes in tag filters.
-     *
-     * @param e the ActionEvent triggered by the tag filter change
-     */
-    private void tagFilterChanges(ActionEvent e){
-        JToggleButton source = (JToggleButton) e.getSource();
-        if(source.isSelected()){
-            selectedTags.add(source.getText());
-        }else {
-            selectedTags.remove(source.getText());
-        }
-        showFilesList(DatabasesUtil.getFilesFromTags(selectedTags), null);
-    }
-
-    /**
      * Shows the list of favorite files.
      *
      * @param e the ActionEvent triggered by the favorites button
      */
     private void showFavourites(ActionEvent e){
         showFilesList(DatabasesUtil.getFavouritesData(), "Favourite");
-    }
-
-    /**
-     * Refreshes the list of shortcuts.
-     */
-    private void refreshShortcutList(){
-        DatabasesUtil.getShortcutData().forEach((elem) -> {
-            JButton tmp = view.addShortcutItem(elem);
-            tmp.addActionListener(this::handleLeftPanelClicks);
-        });
-    }
-
-    /**
-     * Adds a shortcut item to the view.
-     *
-     * @param f the file to add as a shortcut item
-     */
-    private void addShortcutItem(File f){
-        JButton tmp = view.addShortcutItem(f);
-        tmp.addActionListener(this::handleLeftPanelClicks);
-    }
-
-    /**
-     * Refreshes the list of disks.
-     */
-    private void refreshDisksList(){
-        for(File file : File.listRoots()){
-            JButton tmp = view.addDiskItem(file);
-            tmp.addActionListener(this::handleLeftPanelClicks);
-        }
-    }
-
-    /**
-     * Refreshes the list of cloud paths.
-     */
-    private void refreshCloudList(){
-        for(String file : CloudPathFinder.getCloudPaths()){
-            JButton tmp = view.addCloudItem(new File(file));
-            tmp.addActionListener(this::handleLeftPanelClicks);
-        }
     }
 
     /**
@@ -746,7 +596,7 @@ public class ExplorerController {
             model.getDraggingItems().forEach(elem -> {
                 if(!DatabasesUtil.getShortcutData().contains(elem.getFile())) {
                     DatabasesUtil.addShortcut(elem.getFile().getName(), elem.getFile().getPath());
-                    addShortcutItem(elem.getFile());
+                    sidebarController.addShortcutItem(elem.getFile());
                 }
             });
         }
