@@ -160,7 +160,7 @@ public class SQLiteManage {
         }
     }
 
-    public void deleteTag(String tagName){
+    public void deleteTag(String tagName, int tagId){
         String insertSQL = "DELETE FROM %s WHERE TagName = ?;".formatted(SQLiteManage.TAG_INFO_TABLE);
         try (PreparedStatement preparedStatement = connection.prepareStatement(insertSQL)) {
             preparedStatement.setString(1, tagName);
@@ -170,7 +170,7 @@ public class SQLiteManage {
         }
         String insertSQL_2 = "DELETE FROM %s WHERE TagID = ?;".formatted(SQLiteManage.TAG_TABLE);
         try (PreparedStatement preparedStatement = connection.prepareStatement(insertSQL_2)) {
-            preparedStatement.setInt(1, DatabasesUtil.getTagIdFromString(tagName));
+            preparedStatement.setInt(1, tagId);
             preparedStatement.execute();
         } catch (SQLException e) {
             LOGGER.log(Level.SEVERE, "Failed to delete file-tag associations", e);
