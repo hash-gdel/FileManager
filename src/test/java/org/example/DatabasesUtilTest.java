@@ -5,6 +5,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 
+import java.awt.Color;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -104,8 +105,101 @@ class DatabasesUtilTest {
                         () -> DatabasesUtil.getFavouritesData().clear())
             );
 
+            DatabasesUtil.removeTagFromFile(
+                    first.getPath(), "Work");
+
+            assertEquals(List.of("Personal"),
+                    DatabasesUtil.getSubsTags(first));
+
+            assertEquals(List.of(second),
+                    DatabasesUtil.getFilesFromTags(List.of("Work")));
+
+            DatabasesUtil.deleteTag("Personal");
+
+            assertFalse(DatabasesUtil.tagExist("Personal"));
+            assertTrue(DatabasesUtil.getSubsTags(first).isEmpty());
+
+            DatabasesUtil.initDatabaseData();
+
+            assertFalse(DatabasesUtil.tagExist("Personal"));
+            assertTrue(DatabasesUtil.getSubsTags(first).isEmpty());
+
+            assertEquals(List.of("Work"),
+                    DatabasesUtil.getSubsTags(second));
+
         } finally {
             System.setProperty("user.home", originalHome);
         }
+    }
+
+    @Test
+    @EnabledOnOs({OS.MAC, OS.LINUX})
+    void favouritesAndShortcutsArePersisted() throws Exception {
+
+        String originalHome = System.getProperty("user.home");
+
+        try {
+            System.setProperty("user.home", tempDir.toString());
+
+            DatabasesUtil.initDatabaseData();
+
+            File favourite = Files.createFile(
+                    tempDir.resolve("favourite.txt")).toFile();
+
+            File shortcut = Files.createDirectory(
+                    tempDir.resolve("shortcut")).toFile();
+
+            DatabasesUtil.addFavourite(
+                    favourite.getName(), favourite.getPath());
+
+            DatabasesUtil.addShortcut(
+                    shortcut.getName(), shortcut.getPath());
+
+            assertTrue(DatabasesUtil.isFileFavourite(favourite));
+            assertTrue(DatabasesUtil.getFavouritesData()
+                    .contains(favourite));
+
+            assertTrue(DatabasesUtil.getShortcutData()
+                    .contains(shortcut));
+
+            DatabasesUtil.initDatabaseData();
+
+            assertTrue(DatabasesUtil.isFileFavourite(favourite));
+            assertTrue(DatabasesUtil.getShortcutData()
+                    .contains(shortcut));
+
+            DatabasesUtil.removeFavourite(favourite.getPath());
+
+            DatabasesUtil.removeShortcut(
+                    shortcut.getName(), shortcut.getPath());
+
+            DatabasesUtil.initDatabaseData();
+
+            assertFalse(DatabasesUtil.isFileFavourite(favourite));
+
+            assertFalse(DatabasesUtil.getFavouritesData()
+                    .contains(favourite));
+
+            assertFalse(DatabasesUtil.getShortcutData()
+                    .contains(shortcut));
+
+        } finally {
+            System.setProperty("user.home", originalHome);
+        }
+    }
+
+    @Test
+    void colorConversionProducesExpectedHexadecimalValue() {
+        assertEquals("#FF0000",
+                DatabasesUtil.colorToHEX(Color.RED));
+
+        assertEquals("#000000",
+                DatabasesUtil.colorToHEX(Color.BLACK));
+
+        assertEquals("#FFFFFF",
+                DatabasesUtil.colorToHEX(Color.WHITE));
+
+        assertEquals("#01020F",
+                DatabasesUtil.colorToHEX(new Color(1, 2, 15)));
     }
 }

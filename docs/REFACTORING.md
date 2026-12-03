@@ -152,6 +152,77 @@ Reference: [Code Quality Baseline](metrics/baseline/BASELINE.md).
 
 File operations are not fully transactional. Concurrent filesystem changes, system crashes and cleanup failures may affect recovery. Metadata preservation depends on filesystem support. Cross-filesystem transfers require separate environment-specific validation.
 
+## 8. Single Responsibility Principle and Class Decomposition
+
+### Database Responsibilities
+
+- **Affected classes:** DatabasesUtil and SQLiteManage.
+- **Problem:** DatabasesUtil combined database initialization, tag management, favourites, shortcuts, colour generation and mutable application state.
+- **Solution:** Applied Extract Class to separate responsibilities into TagService, FavouritesService and TagColorGenerator. DatabasesUtil now acts as a facade and coordinates initialization.
+- **Principles:** SRP, DRY, KISS, YAGNI, Information Hiding, High Cohesion and Low Coupling.
+- **Design pattern:** Facade.
+
+### Architectural Improvements
+
+- Transferred tag-related state and operations to TagService.
+- Transferred favourites and shortcut management to FavouritesService.
+- Separated colour generation from database management.
+- Preserved the existing public static API of DatabasesUtil.
+- Removed the reverse dependency from SQLiteManage to DatabasesUtil.
+- Extended regression tests for tag removal, tag deletion, favourites, shortcuts and colour conversion.
+
+### CK Metrics
+
+#### DatabasesUtil
+
+| Metric | Before | After |
+|---|---:|---:|
+| LOC | 307 | 96 |
+| WMC | 60 | 28 |
+| CBO | 2 | 5 |
+| LCOM | 335 | 29 |
+| LCOM* | 0.8742 | 0.5385 |
+| RFC | 83 | 35 |
+
+#### Extracted Classes
+
+| Metric | TagService | FavouritesService | TagColorGenerator |
+|---|---:|---:|---:|
+| LOC | 162 | 93 | 21 |
+| WMC | 30 | 17 | 4 |
+| CBO | 3 | 2 | 1 |
+| LCOM | 59 | 10 | 3 |
+| LCOM* | 0.7500 | 0.6667 | 0.6667 |
+| RFC | 55 | 22 | 7 |
+
+#### SQLiteManage
+
+| Metric | Before | After |
+|---|---:|---:|
+| LOC | 201 | 201 |
+| WMC | 35 | 35 |
+| CBO | 2 | 1 |
+| LCOM | 0 | 0 |
+| LCOM* | 0.4462 | 0.4462 |
+| RFC | 28 | 27 |
+
+#### Combined Decomposition Metrics
+
+| Metric | Before | After |
+|---|---:|---:|
+| LOC | 307 | 372 |
+| WMC | 60 | 79 |
+
+### Results and Trade-offs
+
+DatabasesUtil LOC decreased by 68.7%, WMC by 53.3% and LCOM* by 38.4%. SQLiteManage coupling decreased from 2 to 1 following the removal of its reverse dependency.
+
+The combined LOC increased by 21.2% and WMC by 31.7%. The additional class structures and delegation methods introduce overhead but distribute responsibilities across more focused classes. Facade coupling increased because it now coordinates multiple services.
+
+### Remaining Limitations
+
+The facade maintains globally shared service instances. Services still depend directly on SQLiteManage. These dependencies will be addressed separately. Existing tag ID and shortcut management defects remain outside the scope of this decomposition.
+
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.
