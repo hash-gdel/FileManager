@@ -20,13 +20,14 @@ final class TagService {
     void loadTagInfoData(ResultSet resultSet){
         tagsMap = new HashMap<>();
         tagsColorMap = new HashMap<>();
+        maxTagId = 0;
         try {
             while (resultSet.next()){
                 int id = resultSet.getInt("id");
                 String tagName = resultSet.getString("TagName");
                 String tagColor = resultSet.getString("TagColor");
                 int taggedElements = resultSet.getInt("TaggedElements");
-                maxTagId = id;
+                maxTagId = Math.max(maxTagId, id);
                 tagsMap.put(tagName, id);
                 tagsColorMap.put(tagName, tagColor);
             }
