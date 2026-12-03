@@ -7,34 +7,28 @@ import java.util.Map;
 
 public final class DatabasesUtil {
 
-    private static final TagService TAGS = new TagService();
+    private static final TagService TAGS =
+            new TagService(new SQLiteTagRepository());
 
     private static final FavouritesService FAVOURITES =
-            new FavouritesService();
+            new FavouritesService(new SQLiteFavouritesRepository());
 
     public static void initDatabaseData() {
-        SQLiteManage sql = new SQLiteManage();
+        try (SQLiteManage sql = new SQLiteManage()) {
+            ensureTableExists(sql, SQLiteManage.TAG_INFO_TABLE);
+            ensureTableExists(sql, SQLiteManage.TAG_TABLE);
+            ensureTableExists(sql, SQLiteManage.FAVOURITES_TABLE);
+        }
 
-        ensureTableExists(sql, SQLiteManage.TAG_INFO_TABLE);
-        ensureTableExists(sql, SQLiteManage.TAG_TABLE);
-        ensureTableExists(sql, SQLiteManage.FAVOURITES_TABLE);
-
-        TAGS.loadTagInfoData(
-                sql.getTableContent(SQLiteManage.TAG_INFO_TABLE));
-
-        TAGS.loadTagsData(
-                sql.getTableContent(SQLiteManage.TAG_TABLE))
+        TAGS.reload()
                 .forEach(DatabasesUtil::removeFileFromTables);
 
-        FAVOURITES.loadFavouritesData(
-                sql.getTableContent(SQLiteManage.FAVOURITES_TABLE))
+        FAVOURITES.reload()
                 .forEach(DatabasesUtil::removeFileFromTables);
 
         if (FAVOURITES.getShortcutData().isEmpty()) {
-            FAVOURITES.initShortcuts(sql);
+            FAVOURITES.initShortcuts();
         }
-
-        sql.closeConnection();
     }
 
     private static void ensureTableExists(
@@ -46,9 +40,9 @@ public final class DatabasesUtil {
     }
 
     private static void removeFileFromTables(String filePath) {
-        SQLiteManage sql = new SQLiteManage();
-        sql.removeFile(filePath);
-        sql.closeConnection();
+        try (SQLiteManage sql = new SQLiteManage()) {
+            sql.removeFile(filePath);
+        }
     }
 
     public static void newTag(String tagName) {
