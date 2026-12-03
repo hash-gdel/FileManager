@@ -6,7 +6,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 
-public class SQLiteManage {
+public class SQLiteManage implements AutoCloseable {
 
     private static final Logger LOGGER =
             Logger.getLogger(SQLiteManage.class.getName());
@@ -98,15 +98,30 @@ public class SQLiteManage {
         }
     }
 
-    public void insertRowIntoTagInfo(String TagName, String TagColor, int TaggedElements) {
-        String insertSQL = "INSERT INTO %s (TagName, TagColor, TaggedElements) VALUES (?,?,?)".formatted(SQLiteManage.TAG_INFO_TABLE);
-        try (PreparedStatement preparedStatement = connection.prepareStatement(insertSQL)) {
-            preparedStatement.setString(1, TagName);
-            preparedStatement.setString(2, TagColor);
-            preparedStatement.setInt(3, TaggedElements);
-            preparedStatement.execute();
+    public int insertRowIntoTagInfo(
+            String tagName, String tagColor, int taggedElements) {
+
+        String sql = "INSERT INTO %s (TagName, TagColor, TaggedElements) VALUES (?,?,?)"
+                .formatted(TAG_INFO_TABLE);
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, tagName);
+            statement.setString(2, tagColor);
+            statement.setInt(3, taggedElements);
+            statement.executeUpdate();
+
+            try (Statement query = connection.createStatement();
+                 ResultSet result = query.executeQuery(
+                         "SELECT last_insert_rowid()")) {
+
+                if (result.next()) {
+                    return Math.toIntExact(result.getLong(1));
+                }
+
+                throw new SQLException("No generated tag ID");
+            }
         } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Failed to insert tag information", e);
+            throw new IllegalStateException("Failed to create tag", e);
         }
     }
 
@@ -199,6 +214,11 @@ public class SQLiteManage {
             LOGGER.log(Level.WARNING, "Failed to retrieve table content", e);
         }
         return null;
+    }
+
+    @Override
+    public void close() {
+        closeConnection();
     }
 
     public void closeConnection() {

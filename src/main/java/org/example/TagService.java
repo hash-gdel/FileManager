@@ -1,60 +1,54 @@
 package org.example;
 
 import java.io.File;
-import java.sql.ResultSet;
 import java.util.*;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 final class TagService {
 
-    private static final Logger LOGGER =
-            Logger.getLogger(TagService.class.getName());
+    private final TagRepository repository;
+
+    TagService(TagRepository repository) {
+        this.repository = repository;
+    }
 
     private Map<String, List<Integer>> filesTagMap;
     private Map<Integer, List<String>> tagIdPathMap;
     private Map<String, Integer> tagsMap;
     private Map<String, String> tagsColorMap;
-    private int maxTagId = 0;
 
-    void loadTagInfoData(ResultSet resultSet){
+    List<String> reload() {
+        loadTagInfoData(repository.findAllTags());
+        return loadTagsData(repository.findAllAssociations());
+    }
+
+    private void loadTagInfoData(
+            List<TagRepository.TagData> tags) {
+
         tagsMap = new HashMap<>();
         tagsColorMap = new HashMap<>();
-        maxTagId = 0;
-        try {
-            while (resultSet.next()){
-                int id = resultSet.getInt("id");
-                String tagName = resultSet.getString("TagName");
-                String tagColor = resultSet.getString("TagColor");
-                int taggedElements = resultSet.getInt("TaggedElements");
-                maxTagId = Math.max(maxTagId, id);
-                tagsMap.put(tagName, id);
-                tagsColorMap.put(tagName, tagColor);
-            }
-        }catch (Exception e){
-            LOGGER.log(Level.SEVERE, "Failed to load tag information", e);
+
+        for (TagRepository.TagData tag : tags) {
+            tagsMap.put(tag.name(), tag.id());
+            tagsColorMap.put(tag.name(), tag.color());
         }
     }
 
-    List<String> loadTagsData(ResultSet resultSet) {
+    private List<String> loadTagsData(
+            List<TagRepository.FileTag> associations) {
+
         filesTagMap = new HashMap<>();
         tagIdPathMap = new HashMap<>();
         List<String> toDelete = new ArrayList<>();
 
-        try {
-            while (resultSet.next()) {
-                int tagId = resultSet.getInt("TagID");
-                String filePath = resultSet.getString("FilePath");
+        for (TagRepository.FileTag association : associations) {
+            String filePath = association.filePath();
 
-                if (!(new File(filePath)).exists()) {
-                    toDelete.add(filePath);
-                    continue;
-                }
-
-                addTagAssociation(filePath, tagId);
+            if (!new File(filePath).exists()) {
+                toDelete.add(filePath);
+                continue;
             }
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Failed to load file-tag associations", e);
+
+            addTagAssociation(filePath, association.tagId());
         }
 
         return toDelete;
@@ -71,65 +65,49 @@ final class TagService {
         return tagNames;
     }
 
-    void removeTagFromFile(String filePath, String tag){
-        SQLiteManage sql = new SQLiteManage();
-        sql.removeTagFromFile(filePath, getTagIdFromString(tag));
+    void removeTagFromFile(String filePath, String tag) {
+        int tagId = getTagIdFromString(tag);
+
+        repository.removeAssociation(tagId, filePath);
 
         List<Integer> fileTagIds = filesTagMap.get(filePath);
-        fileTagIds.remove(fileTagIds.indexOf(getTagIdFromString(tag)));
-        if(fileTagIds.isEmpty()){filesTagMap.remove(filePath);}
-        else {filesTagMap.put(filePath, fileTagIds);}
+        fileTagIds.remove(Integer.valueOf(tagId));
 
-        List<String> tagFilePaths = tagIdPathMap.get(getTagIdFromString(tag));
+        if (fileTagIds.isEmpty()) {
+            filesTagMap.remove(filePath);
+        }
+
+        List<String> tagFilePaths = tagIdPathMap.get(tagId);
         tagFilePaths.remove(filePath);
-        if(tagFilePaths.isEmpty()){tagIdPathMap.remove(getTagIdFromString(tag));}
-        else {tagIdPathMap.put(getTagIdFromString(tag), tagFilePaths);}
 
-        sql.closeConnection();
+        if (tagFilePaths.isEmpty()) {
+            tagIdPathMap.remove(tagId);
+        }
     }
 
-    void  newTag(String tagName){
-        SQLiteManage sql = new SQLiteManage();
-        maxTagId++;
-        String tagColor = generateNewColor();
-        sql.insertRowIntoTagInfo(tagName, tagColor, -1);
-        tagsMap.put(tagName, maxTagId);
+    void newTag(String tagName) {
+        newTag(tagName, generateNewColor());
+    }
+
+    void newTag(String tagName, String tagColor) {
+        int tagId = repository.createTag(tagName, tagColor);
+
+        tagsMap.put(tagName, tagId);
         tagsColorMap.put(tagName, tagColor);
-        sql.closeConnection();
     }
 
-    void  newTag(String tagName, String tagColor){
-        SQLiteManage sql = new SQLiteManage();
-        maxTagId++;
-        sql.insertRowIntoTagInfo(tagName, tagColor, -1);
-        tagsMap.put(tagName, maxTagId);
-        tagsColorMap.put(tagName, tagColor);
-        sql.closeConnection();
-    }
+    List<String> deleteTag(String tagName) {
+        repository.deleteTag(
+                tagName, getTagIdFromString(tagName));
 
-    List<String> deleteTag(String tagName){
-        SQLiteManage sql = new SQLiteManage();
-        sql.deleteTag(tagName, getTagIdFromString(tagName));
-
-        loadTagInfoData(sql.getTableContent(SQLiteManage.TAG_INFO_TABLE));
-        List<String> missingPaths =
-                loadTagsData(sql.getTableContent(SQLiteManage.TAG_TABLE));
-
-        sql.closeConnection();
-
-        return missingPaths;
+        return reload();
     }
 
     void newFileTag(String tagName, String filePath) {
-        SQLiteManage sql = new SQLiteManage();
-
         int tagId = getTagIdFromString(tagName);
 
-        sql.insertRowIntoTag(tagId, filePath);
-
+        repository.addAssociation(tagId, filePath);
         addTagAssociation(filePath, tagId);
-
-        sql.closeConnection();
     }
 
     String getTagStringFromID(int tagId){

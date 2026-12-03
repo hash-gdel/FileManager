@@ -305,6 +305,117 @@ Further decomposition was deliberately limited to avoid unnecessary architectura
 
 The extracted controllers still access the database facade directly. Tag identifier generation also continues to rely on an independent counter rather than database-generated identifiers.
 
+## 10. Dependency Inversion and Interface Segregation
+
+### Persistence Abstraction
+
+- **Affected classes:** TagService, FavouritesService, DatabasesUtil and SQLiteManage.
+- **Problem:** Application services directly instantiated SQLiteManage, processed JDBC ResultSet objects and managed database connections.
+- **Solution:** Introduced focused repository interfaces and constructor injection.
+- **Principles:** DIP, ISP, SRP, OCP, DRY, Information Hiding and KISS.
+- **Design patterns:** Repository and Facade.
+
+### Architectural Improvements
+
+- Introduced TagRepository and FavouritesRepository as separate persistence contracts.
+- Implemented SQLiteTagRepository and SQLiteFavouritesRepository.
+- Removed direct SQLite and JDBC dependencies from application services.
+- Introduced immutable records for persistence data.
+- Used constructor injection to provide repository implementations.
+- Implemented AutoCloseable in SQLiteManage to support try-with-resources.
+- Preserved the existing public API of DatabasesUtil and database schema.
+
+### Tag Identifier Management
+
+Previously, TagService maintained an independent counter to predict database identifiers. This caused inconsistencies when switching between databases.
+
+The counter was removed. TagService now uses the actual identifier returned by SQLite through the repository.
+
+### Testing and Substitutability
+
+Four isolated service tests were introduced using in-memory repository implementations.
+
+These tests cover repository-generated identifiers, tag associations, tag deletion, favourite management and shortcut persistence.
+
+The application services support alternative repository implementations without modification, demonstrating the practical benefits of dependency inversion, interface segregation and extensibility.
+
+Existing SQLite integration tests are retained to verify real persistence behaviour.
+
+### CK Metrics
+
+#### TagService
+
+| Metric | Before | After |
+|---|---:|---:|
+| LOC | 163 | 130 |
+| WMC | 30 | 30 |
+| CBO | 3 | 5 |
+| LCOM | 59 | 60 |
+| LCOM* | 0.7500 | 0.7000 |
+| RFC | 56 | 55 |
+
+#### FavouritesService
+
+| Metric | Before | After |
+|---|---:|---:|
+| LOC | 93 | 83 |
+| WMC | 17 | 17 |
+| CBO | 2 | 2 |
+| LCOM | 10 | 0 |
+| LCOM* | 0.6667 | 0.4333 |
+| RFC | 22 | 18 |
+
+#### DatabasesUtil and SQLiteManage
+
+| Metric | DatabasesUtil Before | DatabasesUtil After | SQLiteManage Before | SQLiteManage After |
+|---|---:|---:|---:|---:|
+| LOC | 96 | 95 | 201 | 210 |
+| WMC | 28 | 28 | 35 | 37 |
+| CBO | 5 | 7 | 1 | 1 |
+| LCOM | 29 | 29 | 0 | 0 |
+| LCOM* | 0.5385 | 0.5385 | 0.4462 | 0.5000 |
+| RFC | 35 | 32 | 27 | 31 |
+
+#### New Persistence Components
+
+| Metric | TagRepository | FavouritesRepository | SQLiteTagRepository | SQLiteFavouritesRepository |
+|---|---:|---:|---:|---:|
+| LOC | 10 | 6 | 52 | 27 |
+| WMC | 6 | 3 | 12 | 6 |
+| CBO | 2 | 1 | 4 | 3 |
+| LCOM | 15 | 3 | 15 | 3 |
+| LCOM* | 0 | 0 | 0 | 0 |
+| RFC | 0 | 0 | 10 | 7 |
+
+#### Combined Metrics
+
+| Metric | Before | After |
+|---|---:|---:|
+| Application service LOC | 256 | 213 |
+| Application service WMC | 47 | 47 |
+| Selected persistence class LOC | 553 | 613 |
+| Selected persistence class WMC | 110 | 139 |
+
+### Results and Trade-offs
+
+Combined application service LOC decreased by 16.80% while WMC remained unchanged.
+
+TagService normalized lack of cohesion decreased by 6.67%, and FavouritesService normalized lack of cohesion decreased by 35%.
+
+The selected top-level persistence classes increased in LOC by 10.85% and WMC by 26.36%. This reflects the introduction of interfaces, repository implementations, resource management and data mapping.
+
+Although coupling increased in TagService and DatabasesUtil, application services now depend on abstractions instead of concrete database implementations. Dependency direction is therefore more meaningful than the absolute coupling measurement.
+
+The zero LCOM* values of interfaces and stateless repositories are not interpreted as evidence of perfect cohesion.
+
+### Remaining Limitations
+
+DatabasesUtil still directly manages database initialization and stale-path cleanup. Some SQL operations log failures without propagating them, and transactional consistency could be improved.
+
+Existing shortcut initialization and in-memory removal defects remain outside the scope of this refactoring.
+
+Repository substitution demonstrates LSP for the tested behaviours but does not establish complete substitutability across every possible operation.
+
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.

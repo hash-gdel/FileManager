@@ -2,55 +2,58 @@ package org.example;
 
 import javax.swing.filechooser.FileSystemView;
 import java.io.File;
-import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 final class FavouritesService {
 
-    private static final Logger LOGGER =
-            Logger.getLogger(FavouritesService.class.getName());
+    private final FavouritesRepository repository;
+
+    FavouritesService(FavouritesRepository repository) {
+        this.repository = repository;
+    }
 
     private List<File> shortcutFiles;
     private List<File> favouriteFiles;
 
-    List<String> loadFavouritesData(ResultSet resultSet){
+    List<String> reload() {
+        List<FavouritesRepository.FavouriteEntry> entries =
+                repository.findAll();
 
         shortcutFiles = new ArrayList<>();
-        File file = new File("Favourite"){
+
+        File file = new File("Favourite") {
             @Override
             public String getName() {
                 return "Favourite";
             }
         };
+
         shortcutFiles.add(file);
         favouriteFiles = new ArrayList<>();
+
         List<String> toDelete = new ArrayList<>();
 
-        try {
-            while (resultSet.next()){
-                boolean isShortcut = resultSet.getBoolean("isShortcut");
-                String folderPath = resultSet.getString("FolderPath");
-                if(!(new File(folderPath)).exists()){
-                    toDelete.add(folderPath);
-                    continue;
-                }
-                if(isShortcut){
-                    shortcutFiles.add(new File(folderPath));
-                }else {
-                    favouriteFiles.add(new File(folderPath));
-                }
+        for (FavouritesRepository.FavouriteEntry entry : entries) {
+            File storedFile = new File(entry.filePath());
+
+            if (!storedFile.exists()) {
+                toDelete.add(entry.filePath());
+                continue;
             }
-        }catch (Exception e){
-            LOGGER.log(Level.SEVERE, "Failed to load favourites and shortcuts", e);
+
+            if (entry.shortcut()) {
+                shortcutFiles.add(storedFile);
+            } else {
+                favouriteFiles.add(storedFile);
+            }
         }
+
         return toDelete;
     }
 
-    void initShortcuts(SQLiteManage sql){
+    void initShortcuts(){
 
         List<File> defaultDir = new ArrayList<>();
         FileSystemView fsv = FileSystemView.getFileSystemView();
@@ -65,38 +68,30 @@ final class FavouritesService {
         if(pictures.exists()){defaultDir.add(pictures);}
 
         defaultDir.forEach(file -> {
-            sql.insertRowIntoFavourites(true, file.getName(), file.getPath());
+            repository.save(true, file.getName(), file.getPath());
         });
 
     }
 
     boolean isFileFavourite(File file){return favouriteFiles.contains(file);}
 
-    void addShortcut(String displayName, String filePath){
-        SQLiteManage sql = new SQLiteManage();
+    void addShortcut(String displayName, String filePath) {
+        repository.save(true, "", filePath);
         shortcutFiles.add(new File(filePath));
-        sql.insertRowIntoFavourites(true, "", filePath);
-        sql.closeConnection();
     }
 
-    void removeShortcut(String displayName, String filePath){
-        SQLiteManage sql = new SQLiteManage();
-        sql.removeFromFavouriteTable(filePath, true);
-        sql.closeConnection();
+    void removeShortcut(String displayName, String filePath) {
+        repository.remove(true, filePath);
     }
 
-    void removeFavourite(String filePath){
-        SQLiteManage sql = new SQLiteManage();
-        sql.removeFromFavouriteTable(filePath, false);
+    void removeFavourite(String filePath) {
+        repository.remove(false, filePath);
         favouriteFiles.remove(new File(filePath));
-        sql.closeConnection();
     }
 
-    void addFavourite(String displayName, String filePath){
-        SQLiteManage sql = new SQLiteManage();
+    void addFavourite(String displayName, String filePath) {
+        repository.save(false, "", filePath);
         favouriteFiles.add(new File(filePath));
-        sql.insertRowIntoFavourites(false, "", filePath);
-        sql.closeConnection();
     }
 
     List<File> getShortcutData() {
