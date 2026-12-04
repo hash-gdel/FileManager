@@ -43,7 +43,7 @@ public class ItemModel implements Model {
         propertyChangeSupport.firePropertyChange(ItemModel.ITEM_SELECTED, isControlDown, this);
     }
 
-    public void subscribeToModel(Model e){
+    public void subscribeToModel(ExplorerModel e){
         e.addPropertyChangeListener(ExplorerModel.TAG_DELETED, this::tagDeleted);
         e.addPropertyChangeListener(ExplorerModel.DRAGGING_SELECTION_ACTION, this::draggingSelectionDetected);
     }

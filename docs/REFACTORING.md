@@ -416,6 +416,95 @@ Existing shortcut initialization and in-memory removal defects remain outside th
 
 Repository substitution demonstrates LSP for the tested behaviours but does not establish complete substitutability across every possible operation.
 
+## 11. Model Contracts and Observer Pattern
+
+### Interface Segregation
+
+- **Affected classes:** Model, ExplorerModel, ItemModel, MyTabbedPaneModel, MItem and ExplorerController.
+- **Problem:** The Model interface required all implementations to provide a subscription method, although only ItemModel needed it.
+- **Solution:** Removed subscribeToModel from the common interface and eliminated two empty implementations.
+- **Principles:** ISP, LSP, YAGNI and KISS.
+
+The Model interface now defines only the common operations for registering and removing property-change listeners.
+
+ItemModel retains its subscription method with ExplorerModel as its parameter type, reflecting the actual source of the events it handles.
+
+### Type Safety
+
+MItem.getModel now returns ItemModel rather than the generic Model interface.
+
+This eliminates redundant casts in ExplorerController and provides compile-time type checking.
+
+Casts required for property-change event sources and payloads are retained.
+
+### Observer Pattern
+
+The existing Observer pattern is implemented using SwingPropertyChangeSupport.
+
+Models publish property-change events, while controllers and other models register listeners to react to these events.
+
+The existing implementation was preserved rather than introducing another event notification mechanism.
+
+### Behavioral Contract Testing
+
+ModelContractTest applies common behavioral assertions to ExplorerModel, ItemModel and MyTabbedPaneModel.
+
+The tests verify:
+
+- General listener registration.
+- Property-specific listener registration.
+- Event source and property identification.
+- Filtering of unrelated events.
+- Listener removal.
+- Forwarding of explorer selection events through ItemModel.
+
+These tests provide evidence of substitutability for the observable behavior shared by the three models.
+
+### Results
+
+- Removed one unnecessary interface operation.
+- Removed two empty method implementations.
+- Improved compile-time type safety.
+- Preserved the existing Observer mechanism.
+- Introduced three behavioral contract tests.
+
+No separate CK measurements were collected because this refactoring primarily concerns behavioral contracts and dependency design.
+
+## 12. SOLID Principles and Design Patterns
+
+### SOLID Assessment
+
+| Principle | Application |
+|---|---|
+| SRP | Separation of tag management, favourites management, color generation and controller responsibilities. |
+| OCP | Repository implementations can be replaced or extended without modifying application services. |
+| LSP | Shared Observer contract tests and substitution of persistence implementations in service tests. |
+| ISP | Focused persistence interfaces and removal of unnecessary model subscription operations. |
+| DIP | Application services depend on constructor-injected repository abstractions rather than SQLite implementations. |
+
+### Design Patterns
+
+| Pattern | Implementation | Purpose |
+|---|---|---|
+| Facade | DatabasesUtil | Provides a unified interface to tag and favourite management operations. |
+| Repository | TagRepository and FavouritesRepository | Separates application logic from persistence details. |
+| Observer | Model and SwingPropertyChangeSupport | Supports event-driven communication between models and controllers. |
+| MVC (architectural pattern) | Model, view and controller packages | Separates application state, presentation and interaction logic. |
+
+The Facade, Observer and MVC structures already existed in the original application and were improved during refactoring.
+
+The Repository pattern was introduced to remove direct persistence dependencies from application services.
+
+Additional patterns were not introduced without a concrete requirement, in accordance with KISS and YAGNI.
+
+### Limitations
+
+The SOLID principles have been addressed in selected components. This does not establish complete compliance across the entire application.
+
+Behavioral tests demonstrate substitutability for the tested operations only. Some concrete dependencies and responsibilities remain in the facade and controllers.
+
+The internal Model contract was changed based on existing repository usages. Compatibility with external consumers was not evaluated.
+
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.

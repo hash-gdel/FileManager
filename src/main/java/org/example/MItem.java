@@ -2,7 +2,6 @@ package org.example;
 
 import org.example.controller.ItemController;
 import org.example.model.ItemModel;
-import org.example.model.Model;
 import org.example.view.Item;
 import org.example.view.TagView;
 
@@ -24,7 +23,7 @@ public class MItem extends Item {
     public void setModel(ItemModel model){
         this.model = model;
     }
-    public Model getModel(){
+    public ItemModel getModel(){
         return model;
     }
 
