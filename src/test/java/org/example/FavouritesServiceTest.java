@@ -93,4 +93,69 @@ class FavouritesServiceTest {
         assertFalse(service.getShortcutData().contains(folder));
         assertTrue(repository.findAll().isEmpty());
     }
+
+    @Test
+    void removingShortcutImmediatelyUpdatesService() throws Exception {
+        InMemoryFavouritesRepository repository =
+                new InMemoryFavouritesRepository();
+
+        FavouritesService service =
+                new FavouritesService(repository);
+
+        service.reload();
+
+        File folder = Files.createDirectory(
+                tempDir.resolve("folder")).toFile();
+
+        service.addShortcut(folder.getName(), folder.getPath());
+
+        assertTrue(service.getShortcutData().contains(folder));
+
+        service.removeShortcut(folder.getName(), folder.getPath());
+
+        assertFalse(service.getShortcutData().contains(folder));
+        assertTrue(repository.findAll().isEmpty());
+    }
+
+    @Test
+    void reloadIdentifiesMissingPaths() {
+        InMemoryFavouritesRepository repository =
+                new InMemoryFavouritesRepository();
+
+        File missing = tempDir.resolve("missing.txt").toFile();
+
+        repository.save(false, missing.getName(), missing.getPath());
+
+        FavouritesService service =
+                new FavouritesService(repository);
+
+        List<String> missingPaths = service.reload();
+
+        assertEquals(List.of(missing.getPath()), missingPaths);
+        assertFalse(service.isFileFavourite(missing));
+    }
+
+    @Test
+    void removingShortcutDoesNotRemoveFavourite() throws Exception {
+        InMemoryFavouritesRepository repository =
+                new InMemoryFavouritesRepository();
+
+        FavouritesService service =
+                new FavouritesService(repository);
+
+        service.reload();
+
+        File folder = Files.createDirectory(
+                tempDir.resolve("folder")).toFile();
+
+        service.addShortcut(folder.getName(), folder.getPath());
+        service.addFavourite(folder.getName(), folder.getPath());
+
+        service.removeShortcut(folder.getName(), folder.getPath());
+
+        assertTrue(service.isFileFavourite(folder));
+        assertEquals(1, repository.findAll().size());
+        assertFalse(repository.findAll().get(0).shortcut());
+    }
+
 }
