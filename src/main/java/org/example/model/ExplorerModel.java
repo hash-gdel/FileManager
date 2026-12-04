@@ -188,11 +188,6 @@ public class ExplorerModel implements Model {
     }
 
     @Override
-    public void subscribeToModel(Model e) {
-
-    }
-
-    @Override
     public void addPropertyChangeListener(PropertyChangeListener listener) {
         propertyChangeSupport.addPropertyChangeListener(listener);
     }
