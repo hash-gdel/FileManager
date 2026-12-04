@@ -82,6 +82,7 @@ final class FavouritesService {
 
     void removeShortcut(String displayName, String filePath) {
         repository.remove(true, filePath);
+        shortcutFiles.remove(new File(filePath));
     }
 
     void removeFavourite(String filePath) {

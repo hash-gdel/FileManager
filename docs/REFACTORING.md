@@ -505,6 +505,102 @@ Behavioral tests demonstrate substitutability for the tested operations only. So
 
 The internal Model contract was changed based on existing repository usages. Compatibility with external consumers was not evaluated.
 
+## 13. Software Testing and Code Coverage
+
+### Coverage Measurement
+
+JaCoCo was integrated into the Maven build lifecycle to measure instruction, line, branch, method and complexity coverage.
+
+The coverage report is generated during the Maven verify phase.
+
+All production classes remain included in the coverage measurements, including graphical components.
+
+### Testing Strategy
+
+Tests were prioritized according to component responsibilities and the consequences of potential failures.
+
+Additional tests focus on:
+
+- Favourite and shortcut management.
+- File selection, deselection and dragging.
+- Item state and property-change notifications.
+- Search input and reset behaviour.
+- Tab creation, removal and notifications.
+- SQLite persistence and database-generated identifiers.
+- Invalid database operations and missing tables.
+
+Temporary files and databases are used to avoid modifying actual user data.
+
+### Test-Driven Development
+
+A defect was identified in FavouritesService: removing a shortcut from persistent storage did not immediately update the in-memory shortcut list.
+
+The regression test removingShortcutImmediatelyUpdatesService was introduced before correcting the implementation.
+
+The minimal correction synchronizes the in-memory list with the repository operation.
+
+This follows a test-first approach based on the RED-GREEN-REFACTOR cycle.
+
+### Overall Coverage Results
+
+| Metric | Before | After | Improvement (percentage points) |
+|---|---:|---:|---:|
+| Instruction | 34.94% | 38.07% | +3.13 |
+| Line | 39.23% | 42.88% | +3.64 |
+| Branch | 19.39% | 24.38% | +4.99 |
+| Method | 41.70% | 47.17% | +5.47 |
+| Complexity | 31.49% | 37.02% | +5.53 |
+
+Percentage-point differences are calculated before rounding.
+
+### Component Coverage
+
+| Class | Line Before | Line After | Branch Before | Branch After |
+|---|---:|---:|---:|---:|
+| FavouritesService | 66.67% | 71.43% | 35.71% | 42.86% |
+| ExplorerModel | 43.24% | 87.84% | 4.55% | 86.36% |
+| ItemModel | 57.63% | 94.92% | 0.00% | 100.00% |
+| SearchText | 62.96% | 100.00% | 50.00% | 100.00% |
+| MyTabbedPaneModel | 61.29% | 80.65% | 33.33% | 33.33% |
+| SQLiteManage | 68.75% | 72.22% | 66.67% | 66.67% |
+| SQLiteTagRepository | 84.62% | 89.74% | 75.00% | 100.00% |
+| SQLiteFavouritesRepository | 85.00% | 90.00% | 75.00% | 100.00% |
+| FileSystemUtil | 88.89% | 88.89% | 77.27% | 77.27% |
+| TagService | 95.35% | 95.35% | 85.00% | 85.00% |
+| DatabasesUtil | 81.13% | 81.13% | 75.00% | 75.00% |
+
+### Reproducing the Measurements
+
+Run:
+
+    mvn clean verify
+
+The generated coverage reports are available in:
+
+    target/site/jacoco/
+
+The baseline and final CSV measurements are preserved in:
+
+    docs/metrics/coverage/
+
+Overall measurements are calculated using aggregated class-level CSV counters.
+
+### Results and Limitations
+
+All five overall coverage measurements improved.
+
+The most significant improvements concern ExplorerModel, ItemModel, SearchText and the SQLite repositories.
+
+Core file operations and tag management maintain their previous coverage levels.
+
+Overall coverage remains limited by graphical components, event handlers and other insufficiently tested execution paths.
+
+Manual smoke testing is still required to validate graphical interactions.
+
+Complete branch coverage does not establish the absence of defects or guarantee correctness for all possible inputs.
+
+Transactional consistency and complete SQL failure propagation remain areas for future improvement.
+
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.
