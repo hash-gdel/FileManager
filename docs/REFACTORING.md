@@ -684,7 +684,14 @@ All three expected artifacts were uploaded successfully.
 
 FileManager is a graphical desktop application rather than a web service.
 
-Distribution through an executable JAR and GitHub Releases was selected instead of introducing an unnecessary containerized deployment or REST API.
+Distribution through an executable JAR and GitHub Releases was
+selected for graphical application execution.
+
+Docker is used for isolated building and automated testing
+rather than graphical application deployment.
+
+A REST API was not introduced because the application does not
+require network-based communication between components.
 
 Release publication remains a manual decision, while artifact generation and upload are automated.
 
@@ -760,6 +767,50 @@ limitations are documented in the
 
 Raw CK measurements are available in the baseline and final
 metrics directories.
+
+## 17. Docker Build and Testing
+
+Docker support was introduced to provide an isolated and
+consistent build environment.
+
+The Dockerfile uses Maven 3.9.11 and Eclipse Temurin JDK 21.
+
+The image construction executes the complete Maven verification
+lifecycle, including compilation, automated tests, executable
+JAR generation and coverage reporting.
+
+Dependency caching is supported by separating the Maven
+configuration from the application source files.
+
+A .dockerignore file excludes unnecessary documentation,
+repository metadata and generated local artifacts.
+
+The CI workflow includes an independent Docker verification job
+alongside the existing Maven build.
+
+### Architectural Justification
+
+Docker is used for building and testing rather than running
+the graphical desktop application.
+
+This maintains the application's existing architecture and
+avoids unnecessary graphical forwarding and filesystem mounts.
+
+### Software Engineering Practices
+
+- Environment isolation.
+- Build environment consistency.
+- Continuous integration.
+- Fail-fast verification.
+- Separation of concerns.
+- KISS and YAGNI.
+
+### Limitations
+
+Containerized verification does not replace native graphical
+testing or guarantee cross-platform binary reproducibility.
+
+See the [Docker documentation](DOCKER.md) for instructions.
 
 ## Conclusion
 

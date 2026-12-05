@@ -59,3 +59,22 @@ jobs:
           path: target/*-jar-with-dependencies.jar
           retention-days: 30
           if-no-files-found: error
+
+  docker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and verify Docker image
+        run: docker build --progress=plain -t filemanager-build:ci .
+
+      - name: Verify generated artifacts
+        run: |
+          docker run --rm filemanager-build:ci sh -c '
+            test -s target/FileManager-1.0-SNAPSHOT-jar-with-dependencies.jar &&
+            test -d target/surefire-reports &&
+            test -s target/site/jacoco/index.html
+          '
