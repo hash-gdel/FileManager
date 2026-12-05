@@ -1,0 +1,136 @@
+@startuml
+
+title FileManager - Tag Creation Sequence
+
+skinparam shadowing false
+skinparam monochrome true
+skinparam sequenceMessageAlign center
+
+autonumber
+
+actor User
+
+boundary ExplorerView as View
+control TagController as Controller
+participant ExplorerModel as Model
+participant "DatabasesUtil\n<<facade>>" as Facade
+participant TagService as Service
+participant "repository: TagRepository\n(SQLiteTagRepository)" as Repository
+participant SQLiteManage as SQL
+database SQLite as DB
+
+User -> View : Enter tag name and confirm
+
+View -> Controller : ActionEvent
+activate Controller
+
+Controller -> Controller : newTagConfirmed(event)
+
+Controller -> Model : isTagDuplicated(tagName)
+activate Model
+
+Model -> Facade : getTagsMap()
+Facade -> Service : getTagsMap()
+Service --> Facade : unmodifiable tag map
+Facade --> Model : tag map
+
+Model --> Controller : duplicate status
+deactivate Model
+
+alt Tag already exists
+
+    note right of Controller
+        Return without creating
+        another tag.
+    end note
+
+else Tag does not exist
+
+    Controller -> View : Clear tag input
+    Controller -> View : getNewTagColor()
+    View --> Controller : tagColor
+
+    Controller -> Model : newTag(tagName, tagColor)
+    activate Model
+
+    Model -> Facade : newTag(tagName, tagColor)
+    activate Facade
+
+    Facade -> Service : newTag(tagName, tagColor)
+    activate Service
+
+    Service -> Repository : createTag(tagName, tagColor)
+    activate Repository
+
+    create SQL
+    Repository -> SQL : new SQLiteManage()
+    SQL -> DB : Open JDBC connection
+
+    Repository -> SQL : insertRowIntoTagInfo(tagName, tagColor, -1)
+    activate SQL
+
+    SQL -> DB : INSERT INTO tag_info
+
+    alt Insertion succeeds
+
+        DB --> SQL : Insertion successful
+
+        SQL -> DB : SELECT last_insert_rowid()
+        DB --> SQL : Generated identifier
+
+        SQL --> Repository : tagId
+        deactivate SQL
+
+        Repository -> SQL : close()
+        SQL -> DB : Close connection
+
+        Repository --> Service : tagId
+
+        Service -> Service : tagsMap.put(tagName, tagId)
+        Service -> Service : tagsColorMap.put(tagName, tagColor)
+
+        Service --> Facade : return
+        Facade --> Model : return
+        Model --> Controller : return
+
+        Controller -> View : getNewTagColor()
+        View --> Controller : tagColor
+
+        Controller -> Controller : newTag(tagName, tagColor)
+        Controller -> View : addTagItem(tagName, tagColor)
+        View --> Controller : JToggleButton
+
+        Controller -> Controller : Register tag listeners
+
+    else SQL insertion fails
+
+        DB --> SQL : SQLException
+
+        SQL --> Repository : IllegalStateException
+
+        Repository -> SQL : close()
+        SQL -> DB : Close connection
+
+        Repository --> Service : Propagate exception
+        Service --> Facade : Propagate exception
+        Facade --> Model : Propagate exception
+        Model --> Controller : Propagate exception
+
+        note right of Service
+            Cached tag state is not updated.
+        end note
+
+    end
+
+    deactivate Repository
+    deactivate Service
+    deactivate Facade
+    deactivate Model
+
+end
+
+deactivate Controller
+
+footer Selected execution flow - Refactored persistence architecture
+
+@enduml

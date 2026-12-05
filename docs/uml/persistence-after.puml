@@ -1,0 +1,199 @@
+@startuml
+
+title FileManager - Persistence Architecture After Refactoring
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam monochrome true
+skinparam linetype ortho
+
+class Main {
+    {static} +main(args: String[]): void
+}
+
+class ExplorerModel {
+    +newTag(tagName: String, tagColor: String): void
+    +deleteTag(tagName: String): void
+}
+
+class ItemModel {
+    +setFavourite(favourite: boolean): void
+    +refreshTags(): void
+    +newTagSelected(name: String): void
+    +removeTag(name: String): void
+}
+
+class DatabasesUtil <<facade>> {
+    {static} -TAGS: TagService {readOnly}
+    {static} -FAVOURITES: FavouritesService {readOnly}
+    --
+    {static} +initDatabaseData(): void
+    {static} +newTag(tagName: String): void
+    {static} +newTag(tagName: String, tagColor: String): void
+    {static} +deleteTag(tagName: String): void
+    {static} +newFileTag(tagName: String, filePath: String): void
+    {static} +addFavourite(displayName: String, filePath: String): void
+    {static} +removeFavourite(filePath: String): void
+    {static} +addShortcut(displayName: String, filePath: String): void
+    {static} +removeShortcut(displayName: String, filePath: String): void
+    --
+    {static} -ensureTableExists(sql: SQLiteManage, table: String): void
+    {static} -removeFileFromTables(filePath: String): void
+}
+
+class TagService {
+    -repository: TagRepository {readOnly}
+    -filesTagMap: Map<String, List<Integer>>
+    -tagIdPathMap: Map<Integer, List<String>>
+    -tagsMap: Map<String, Integer>
+    -tagsColorMap: Map<String, String>
+    --
+    ~TagService(repository: TagRepository)
+    ~reload(): List<String>
+    ~newTag(tagName: String): void
+    ~newTag(tagName: String, tagColor: String): void
+    ~deleteTag(tagName: String): List<String>
+    ~newFileTag(tagName: String, filePath: String): void
+    ~removeTagFromFile(filePath: String, tag: String): void
+    ~getTagIdFromString(tag: String): int
+    ~generateNewColor(): String
+    -addTagAssociation(filePath: String, tagId: int): void
+}
+
+class FavouritesService {
+    -repository: FavouritesRepository {readOnly}
+    -shortcutFiles: List<File>
+    -favouriteFiles: List<File>
+    --
+    ~FavouritesService(repository: FavouritesRepository)
+    ~reload(): List<String>
+    ~initShortcuts(): void
+    ~isFileFavourite(file: File): boolean
+    ~addShortcut(displayName: String, filePath: String): void
+    ~removeShortcut(displayName: String, filePath: String): void
+    ~addFavourite(displayName: String, filePath: String): void
+    ~removeFavourite(filePath: String): void
+    ~getShortcutData(): List<File>
+    ~getFavouritesData(): List<File>
+}
+
+class TagColorGenerator <<utility>> {
+    {static} -MIN_COLOR_COMPONENT: int
+    {static} -COLOR_COMPONENT_RANGE: int
+    --
+    -TagColorGenerator()
+    {static} ~generateNewColor(existingColors: Collection<String>): String
+    {static} ~colorToHEX(color: Color): String
+}
+
+interface TagRepository <<repository>> {
+    +findAllTags(): List<TagData>
+    +findAllAssociations(): List<FileTag>
+    +createTag(name: String, color: String): int
+    +deleteTag(name: String, tagId: int): void
+    +addAssociation(tagId: int, filePath: String): void
+    +removeAssociation(tagId: int, filePath: String): void
+}
+
+interface FavouritesRepository <<repository>> {
+    +findAll(): List<FavouriteEntry>
+    +save(shortcut: boolean, displayName: String, filePath: String): void
+    +remove(shortcut: boolean, filePath: String): void
+}
+
+class "TagRepository.TagData" as TagData <<record>> {
+    -id: int {readOnly}
+    -name: String {readOnly}
+    -color: String {readOnly}
+}
+
+class "TagRepository.FileTag" as FileTag <<record>> {
+    -tagId: int {readOnly}
+    -filePath: String {readOnly}
+}
+
+class "FavouritesRepository.FavouriteEntry" as FavouriteEntry <<record>> {
+    -shortcut: boolean {readOnly}
+    -filePath: String {readOnly}
+}
+
+class SQLiteTagRepository {
+    +findAllTags(): List<TagData>
+    +findAllAssociations(): List<FileTag>
+    +createTag(name: String, color: String): int
+    +deleteTag(name: String, tagId: int): void
+    +addAssociation(tagId: int, filePath: String): void
+    +removeAssociation(tagId: int, filePath: String): void
+}
+
+class SQLiteFavouritesRepository {
+    +findAll(): List<FavouriteEntry>
+    +save(shortcut: boolean, displayName: String, filePath: String): void
+    +remove(shortcut: boolean, filePath: String): void
+}
+
+class SQLiteManage {
+    -connection: Connection
+    --
+    +SQLiteManage()
+    +createNewTable(table: String): void
+    +checkTableExist(name: String): boolean
+    +getTableContent(table: String): ResultSet
+    +insertRowIntoTagInfo(tagName: String, tagColor: String, taggedElements: int): int
+    +insertRowIntoTag(TagID: int, FilePath: String): void
+    +insertRowIntoFavourites(isShortcut: boolean, displayName: String, filePath: String): void
+    +deleteTag(tagName: String, tagId: int): void
+    +removeTagFromFile(filePath: String, tagID: int): void
+    +removeFromFavouriteTable(filePath: String, isShortcut: boolean): void
+    +removeFile(filePath: String): void
+    +close(): void
+    +closeConnection(): void
+}
+
+interface AutoCloseable {
+    +close(): void
+}
+
+Main ..> DatabasesUtil : initializes
+ExplorerModel ..> DatabasesUtil : uses
+ItemModel ..> DatabasesUtil : uses
+
+DatabasesUtil --> "1" TagService : delegates
+DatabasesUtil --> "1" FavouritesService : delegates
+
+DatabasesUtil ..> SQLiteTagRepository : creates
+DatabasesUtil ..> SQLiteFavouritesRepository : creates
+DatabasesUtil ..> SQLiteManage : schema and cleanup
+DatabasesUtil ..> TagColorGenerator : color conversion
+
+TagService --> "1" TagRepository : injected
+FavouritesService --> "1" FavouritesRepository : injected
+
+TagService ..> TagColorGenerator : generates colors
+
+SQLiteTagRepository ..|> TagRepository
+SQLiteFavouritesRepository ..|> FavouritesRepository
+
+TagRepository ..> TagData : returns
+TagRepository ..> FileTag : returns
+FavouritesRepository ..> FavouriteEntry : returns
+
+SQLiteTagRepository ..> SQLiteManage : creates and uses
+SQLiteFavouritesRepository ..> SQLiteManage : creates and uses
+
+SQLiteManage ..|> AutoCloseable
+
+note right of TagService
+    No JDBC dependency
+    Database-generated tag IDs
+    Encapsulated application state
+end note
+
+note right of FavouritesService
+    No JDBC dependency
+    Synchronized shortcut state
+end note
+
+footer Refactored architecture - Selected persistence-related members
+
+@enduml

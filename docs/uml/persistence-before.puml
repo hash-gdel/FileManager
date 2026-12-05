@@ -1,0 +1,107 @@
+@startuml
+
+title FileManager - Persistence Architecture Before Refactoring
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam monochrome true
+
+class Main {
+    {static} +main(args: String[]): void
+}
+
+class ExplorerModel {
+    +isTagDuplicated(tagName: String): boolean
+    +newTag(tagName: String, tagColor: String): void
+    +deleteTag(tagName: String): void
+}
+
+class ItemModel {
+    -file: File
+    -isFavourite: boolean
+    -subTags: List<String>
+    -tagsMap: Map<String, String>
+    --
+    +setFavourite(favourite: boolean): void
+    +refreshTags(): void
+    +newTagSelected(name: String): void
+    +removeTag(name: String): void
+}
+
+class DatabasesUtil <<utility>> {
+    {static} -shortcutFiles: List<File>
+    {static} -favouriteFiles: List<File>
+    {static} -filesTagMap: Map<String, List<Integer>>
+    {static} -tagIdPathMap: Map<Integer, List<String>>
+    {static} -tagsMap: Map<String, Integer>
+    {static} -tagsColorMap: Map<String, String>
+    {static} -maxTagID: int
+    --
+    {static} +initDatabaseData(): void
+    {static} +newTag(TagName: String): void
+    {static} +newTag(TagName: String, TagColor: String): void
+    {static} +deleteTag(TagName: String): void
+    {static} +newFileTag(TagName: String, FilePath: String): void
+    {static} +removeTagFromFile(filePath: String, tag: String): void
+    {static} +getTagIdFromString(tag: String): int
+    {static} +addFavourite(displayName: String, filePath: String): void
+    {static} +removeFavourite(filePath: String): void
+    {static} +addShortcut(displayName: String, filePath: String): void
+    {static} +removeShortcut(displayName: String, filePath: String): void
+    {static} +generateNewColor(): String
+    {static} +colorToHEX(color: Color): String
+    --
+    {static} -loadTagInfoData(rs: ResultSet): void
+    {static} -loadTagsData(rs: ResultSet): void
+    {static} -loadFavouritesData(rs: ResultSet): void
+    {static} -initShortcuts(sql: SQLiteManage): void
+}
+
+class SQLiteManage {
+    -connection: Connection
+    --
+    +SQLiteManage()
+    -connect(): void
+    +createNewTable(table: String): void
+    +checkTableExist(name: String): boolean
+    +getTableContent(table: String): ResultSet
+    +insertRowIntoTagInfo(TagName: String, TagColor: String, TaggedElements: int): void
+    +insertRowIntoTag(TagID: int, FilePath: String): void
+    +insertRowIntoFavourites(isShortcut: boolean, displayName: String, filePath: String): void
+    +deleteTag(tagName: String): void
+    +removeTagFromFile(filePath: String, tagID: int): void
+    +removeFromFavouriteTable(filePath: String, isShortcut: boolean): void
+    +removeFile(filePath: String): void
+    +closeConnection(): void
+}
+
+interface "java.sql.Connection" as Connection
+interface "java.sql.ResultSet" as ResultSet
+
+Main ..> DatabasesUtil : initializes
+ExplorerModel ..> DatabasesUtil : uses
+ItemModel ..> DatabasesUtil : uses
+
+DatabasesUtil ..> SQLiteManage : creates and uses
+SQLiteManage ..> DatabasesUtil : retrieves tag ID
+
+DatabasesUtil ..> ResultSet : processes
+SQLiteManage ..> ResultSet : returns
+SQLiteManage --> "0..1" Connection : connection
+
+note left of DatabasesUtil
+    Multiple responsibilities
+    Shared mutable state
+    Independent tag ID counter
+    JDBC data processing
+end note
+
+note right of SQLiteManage
+    Concrete persistence dependency
+    Manual connection management
+end note
+
+footer Baseline revision: 6127d073 - Selected persistence-related members
+
+@enduml
