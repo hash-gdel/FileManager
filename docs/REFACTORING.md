@@ -221,7 +221,7 @@ The combined LOC increased by 21.2% and WMC by 31.7%. The additional class struc
 
 ### Remaining Limitations
 
-The facade maintains globally shared service instances. Services still depend directly on SQLiteManage. These dependencies will be addressed separately. Existing tag ID and shortcut management defects remain outside the scope of this decomposition.
+At this stage, the facade maintained globally shared service instances and the services still depended directly on SQLiteManage. The subsequent repository refactoring addressed these direct dependencies and improved tag identifier management. Shortcut state management was also improved during the testing phase.
 
 ## 9. Controller Decomposition and Responsibility Separation
 
@@ -623,7 +623,7 @@ Test reports are uploaded even when tests fail, provided the reports were genera
 
 Coverage reports and executable artifacts are uploaded only after successful preceding steps.
 
-Workflow concurrency management cancels outdated runs. A 15-minute execution timeout prevents indefinitely running jobs.
+Workflow concurrency management cancels outdated runs. The Maven job has a 15-minute timeout and the Docker job has a 20-minute timeout.
 
 Artifacts are retained for 30 days.
 
@@ -695,7 +695,17 @@ require network-based communication between components.
 
 Release publication remains a manual decision, while artifact generation and upload are automated.
 
-The delivery workflow requires verification through an actual release.
+The delivery workflow was successfully verified through the
+v1.0.0-rc.1 prerelease.
+
+The executable JAR and its SHA-256 checksum were published
+successfully.
+
+Release workflow:
+https://github.com/hash-gdel/FileManager/actions/runs/47511295866
+
+Release:
+https://github.com/hash-gdel/FileManager/releases/tag/v1.0.0-rc.1
 
 Local build reproducibility does not guarantee identical binaries across different operating systems, Maven versions or JDK versions.
 
@@ -788,6 +798,11 @@ repository metadata and generated local artifacts.
 The CI workflow includes an independent Docker verification job
 alongside the existing Maven build.
 
+Both jobs completed successfully after Docker integration.
+
+Workflow run:
+https://github.com/hash-gdel/FileManager/actions/runs/47517319658
+
 ### Architectural Justification
 
 Docker is used for building and testing rather than running
@@ -814,4 +829,40 @@ See the [Docker documentation](DOCKER.md) for instructions.
 
 ## Conclusion
 
-The final quality assessment will compare the refactored implementation with the recorded baseline.
+The refactoring addressed several structural and behavioral
+problems in FileManager while preserving its main purpose as
+a desktop file management application.
+
+The main improvements concern separation of responsibilities,
+method decomposition, encapsulation, persistence abstraction,
+file operation safety and testability.
+
+The final CK measurements show that:
+
+- DatabasesUtil decreased from 338 to 95 lines of code.
+- DatabasesUtil WMC decreased from 63 to 28.
+- ExplorerController decreased from 660 to 598 lines of code.
+- Maximum method cyclomatic complexity decreased from 20 to 11.
+- Mean method cyclomatic complexity decreased from 1.7395 to 1.6523.
+- The number of method and constructor records with at least
+  100 lines decreased from two to one.
+
+Additional classes, interfaces and methods were introduced to
+separate responsibilities and improve reliability. Consequently,
+not every coupling, cohesion or complexity metric decreased.
+
+Unit and integration tests were added, together with JaCoCo
+coverage reporting, automated Maven and Docker verification,
+continuous delivery and reproducible packaging.
+
+UML diagrams document the structural and behavioral architecture
+of the refactored application.
+
+Remaining limitations include large graphical components,
+incomplete graphical test coverage, shared static access and
+persistence transaction management.
+
+The project demonstrates the practical application of software
+engineering principles to an existing application, supported by
+source code changes, automated verification, architectural
+documentation and quantitative measurements.
