@@ -1,30 +1,49 @@
-name: Java CI
+name: Continuous Delivery
+
 on:
   release:
     types: [published]
-  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
-  build:
+  build-and-publish:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 22
+      - name: Checkout release version
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          java-version: '22'
-          server-id: github
-          settings-path: ${{ github.workspace }}
-          distribution: 'temurin'
-      - name: Build with Maven
-        run: mvn -B package --file pom.xml
-      - name: Upload to Release
-        uses: JasonEtco/upload-to-release@master
-        with:
-          args: target/FileManager-1.0-SNAPSHOT.jar application/java-archive
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build and verify
+        run: mvn -B clean verify
+
+      - name: Prepare release artifact
+        run: |
+          mkdir -p release
+          cp target/FileManager-1.0-SNAPSHOT-jar-with-dependencies.jar \
+             release/FileManager.jar
+
+          cd release
+          sha256sum FileManager.jar > FileManager.jar.sha256
+
+      - name: Upload release artifacts
         env:
-          GITHUB_TOKEN: ${{ secrets.JAVA_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$RELEASE_TAG" \
+            release/FileManager.jar \
+            release/FileManager.jar.sha256 \
+            --repo "$GITHUB_REPOSITORY"

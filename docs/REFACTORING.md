@@ -601,6 +601,97 @@ Complete branch coverage does not establish the absence of defects or guarantee 
 
 Transactional consistency and complete SQL failure propagation remain areas for future improvement.
 
+## 14. Continuous Integration and Continuous Delivery
+
+### Continuous Integration
+
+The GitHub Actions CI workflow automatically verifies changes pushed to master and pull requests targeting master.
+
+The build environment uses Eclipse Temurin JDK 21 and Maven dependency caching.
+
+The following command executes compilation, automated tests, packaging and verification:
+
+    mvn -B clean verify
+
+The workflow publishes three downloadable artifacts:
+
+- junit-test-reports: JUnit execution results.
+- jacoco-coverage: HTML, CSV and XML coverage reports.
+- FileManager-executable: executable JAR containing dependencies.
+
+Test reports are uploaded even when tests fail, provided the reports were generated.
+
+Coverage reports and executable artifacts are uploaded only after successful preceding steps.
+
+Workflow concurrency management cancels outdated runs. A 15-minute execution timeout prevents indefinitely running jobs.
+
+Artifacts are retained for 30 days.
+
+### Continuous Delivery
+
+The release workflow is triggered when a GitHub release is published.
+
+It checks out the corresponding release commit, configures JDK 21 and executes the complete Maven verification lifecycle.
+
+After successful verification, it prepares and uploads:
+
+- FileManager.jar
+- FileManager.jar.sha256
+
+The executable contains the required application dependencies.
+
+GitHub CLI and the built-in GitHub token replace the previous third-party release upload action and custom access token.
+
+The SHA-256 checksum allows users to verify the integrity of the downloaded application.
+
+### Build Reproducibility
+
+Maven packaging plugin versions are explicitly configured.
+
+A stable project.build.outputTimestamp property is used to reduce archive timestamp differences.
+
+Two independent clean builds were performed in the same local environment.
+
+Both executable JAR files produced the following SHA-256 hash:
+
+    e1e4041bd3a4ecf007f871562bba44dbc6dd54a2f261a791124065fd11bc8e00
+
+A binary comparison also confirmed that the two files were identical.
+
+This demonstrates local byte-for-byte reproducibility under the tested environment.
+
+### Pipeline Verification
+
+The updated CI workflow was successfully executed in GitHub Actions.
+
+Workflow run:
+https://github.com/hash-gdel/FileManager/actions/runs/47510717685
+
+All three expected artifacts were uploaded successfully.
+
+### Software Engineering Practices
+
+- Continuous integration and automated verification.
+- Automated build artifact generation.
+- Traceability through test and coverage reports.
+- Consistent build environments.
+- Least-privilege workflow permissions.
+- Reproducible packaging.
+- Integrity verification.
+- KISS and YAGNI.
+
+### Architectural Decisions and Limitations
+
+FileManager is a graphical desktop application rather than a web service.
+
+Distribution through an executable JAR and GitHub Releases was selected instead of introducing an unnecessary containerized deployment or REST API.
+
+Release publication remains a manual decision, while artifact generation and upload are automated.
+
+The delivery workflow requires verification through an actual release.
+
+Local build reproducibility does not guarantee identical binaries across different operating systems, Maven versions or JDK versions.
+
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.
