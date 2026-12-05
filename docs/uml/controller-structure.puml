@@ -1,0 +1,185 @@
+@startuml
+
+title FileManager - Controller Decomposition
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam monochrome true
+skinparam linetype ortho
+
+class MExplorer {
+    -model: ExplorerModel
+    --
+    +MExplorer()
+}
+
+class TabPage {
+    +TabPage(name: String)
+    +getUI(): JPanel
+    +toString(): String
+}
+
+class ExplorerController {
+    ~view: ExplorerView
+    ~model: ExplorerModel
+    -itemList: List<MItem>
+    -isLoadingFolder: boolean
+    -tagController: TagController {readOnly}
+    -sidebarController: SidebarController {readOnly}
+    -draggingRectangle: Rectangle
+    -isDraggingDir: boolean
+    -isDraggingMulti: boolean
+    -textFilteredItems: List<MItem>
+    --
+    +ExplorerController(view: ExplorerView, model: ExplorerModel)
+    +refreshView(): void
+    +focusToSelectionIndex(index: int): void
+    -initController(): void
+    -initializeNavigation(): void
+    -registerModelListeners(): void
+    -refreshSidebar(): void
+    -showFolder(f: File): void
+    -showFilesList(files: List<File>, listName: String): void
+    -createMItem(f: File): MItem
+    -handleDraggingFinish(e: PropertyChangeEvent): void
+    -handleItemDragging(e: PropertyChangeEvent): void
+    -newSelection(e: PropertyChangeEvent): void
+    -filterItemsByText(filterText: String): List<MItem>
+}
+
+class TagController {
+    -view: ExplorerView {readOnly}
+    -model: ExplorerModel {readOnly}
+    -showFiles: Consumer<List<File>> {readOnly}
+    -selectedTags: List<String> {readOnly}
+    --
+    ~TagController(view: ExplorerView, model: ExplorerModel, showFiles: Consumer<List<File>>)
+    ~initializeTagInput(): void
+    ~refreshTagsList(): void
+    -newTagConfirmed(e: ActionEvent): void
+    -newTag(tagName: String, tagColor: String): void
+    -tagFilterChanges(e: ActionEvent): void
+}
+
+class SidebarController {
+    -view: ExplorerView {readOnly}
+    -navigationListener: ActionListener {readOnly}
+    --
+    ~SidebarController(view: ExplorerView, navigationListener: ActionListener)
+    ~refresh(): void
+    ~addShortcutItem(file: File): void
+    -refreshShortcutList(): void
+    -refreshDisksList(): void
+    -refreshCloudList(): void
+}
+
+class ExplorerModel {
+    -selectedItems: List<ItemModel>
+    -draggingItems: List<ItemModel>
+    -openedFolder: File
+    --
+    +setItemSelected(itemSelected: boolean, itemModel: ItemModel): void
+    +newSelection(model: ItemModel, isControlDown: boolean): void
+    +clearSelection(): void
+    +isTagDuplicated(tagName: String): boolean
+    +newTag(tagName: String, tagColor: String): void
+    +deleteTag(tagName: String): void
+    +setOpenedFolder(file: File): void
+}
+
+class ExplorerView {
+    +fileView_p: JPanel
+    +tree: JTree
+    +searchText: SearchText
+    --
+    +addItem(e: MItem): void
+    +getUI(): JPanel
+    +getNewTagText(): JTextField
+    +getNewTagColor(): String
+    +addTagItem(name: String, color: String): JToggleButton
+    +removeTagElement(tagName: String): void
+    +addShortcutItem(file: File): JButton
+    +addDiskItem(file: File): JButton
+    +addCloudItem(file: File): JButton
+}
+
+class ItemController {
+    -view: Item
+    -model: ItemModel
+    --
+    +ItemController(view: Item, model: ItemModel)
+    +getItem(): Item
+    -initController(): void
+    -tagSelected(e: ActionEvent): void
+    -starClicked(e: ActionEvent): void
+}
+
+class MItem {
+    -model: ItemModel
+    --
+    +MItem(file: File)
+    +getModel(): ItemModel
+    +setModel(model: ItemModel): void
+}
+
+class Item
+class ItemModel
+
+class DatabasesUtil <<facade>>
+class CloudPathFinder <<utility>>
+
+interface "Consumer<List<File>>" as FileConsumer {
+    +accept(files: List<File>): void
+}
+
+interface ActionListener {
+    +actionPerformed(e: ActionEvent): void
+}
+
+MExplorer --|> ExplorerView
+ExplorerView --|> TabPage
+MItem --|> Item
+
+MExplorer --> "1" ExplorerModel : model
+MExplorer ..> ExplorerController : creates
+
+ExplorerController *-- "1" TagController : owns
+ExplorerController *-- "1" SidebarController : owns
+
+ExplorerController --> "1" ExplorerView : view
+ExplorerController --> "1" ExplorerModel : model
+ExplorerController --> "0..*" MItem : itemList
+
+TagController --> "1" ExplorerView : view
+TagController --> "1" ExplorerModel : model
+TagController --> "1" FileConsumer : showFiles
+TagController ..> DatabasesUtil : queries tags
+
+SidebarController --> "1" ExplorerView : view
+SidebarController --> "1" ActionListener : navigationListener
+SidebarController ..> DatabasesUtil : queries shortcuts
+SidebarController ..> CloudPathFinder : discovers cloud paths
+
+ExplorerController ..> FileConsumer : supplies callback
+ExplorerController ..> ActionListener : supplies callback
+
+MItem --> "1" ItemModel : model
+MItem ..> ItemController : creates
+ItemController --> "1" Item : view
+ItemController --> "1" ItemModel : model
+
+note left of TagController
+    Tag interaction
+    Duplicate detection
+    Tag filtering
+end note
+
+note right of SidebarController
+    Shortcut management
+    Disk discovery
+    Cloud locations
+end note
+
+footer Selected controller members and relationships
+
+@enduml

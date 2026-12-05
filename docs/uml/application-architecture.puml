@@ -1,0 +1,125 @@
+@startuml
+
+title FileManager - Application Architecture
+
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam monochrome true
+skinparam linetype ortho
+
+actor User
+
+rectangle "FileManager Desktop Application" {
+
+    component "Application Bootstrap\nMain" as Bootstrap
+
+    package "Presentation and Interaction (MVC)" {
+
+        component "Views\nExplorerView\nItem\nMyTabbedPaneView\nTagView" as Views
+
+        component "Controllers\nExplorerController\nTagController\nSidebarController\nItemController\nMyTabbedPaneController" as Controllers
+
+        component "Models\nExplorerModel\nItemModel\nMyTabbedPaneModel" as Models
+
+        component "Component Assembly\nMExplorer\nMItem" as Assembly
+
+        component "UI Components\nIcons, Layouts, SearchText" as UI
+
+        component "Property-change notifications\nSwingPropertyChangeSupport" as Observer
+    }
+
+    package "Application Logic" {
+
+        component "Persistence Facade\nDatabasesUtil" as Facade
+
+        component "Tag Management\nTagService" as Tags
+
+        component "Favourite Management\nFavouritesService" as Favourites
+
+        component "Color Generation\nTagColorGenerator" as Colors
+    }
+
+    package "Persistence Abstractions" {
+
+        interface "TagRepository" as TagContract
+        interface "FavouritesRepository" as FavouriteContract
+    }
+
+    package "Infrastructure" {
+
+        component "SQLiteTagRepository" as TagAdapter
+
+        component "SQLiteFavouritesRepository" as FavouriteAdapter
+
+        component "SQLiteManage" as SQLiteManager
+
+        component "FileSystemUtil" as FileOperations
+
+        component "CloudPathFinder" as CloudPaths
+    }
+}
+
+database "Local SQLite Database" as Database
+
+folder "Local Filesystem" as Filesystem
+
+User --> Views : interacts with
+
+Bootstrap ..> Facade : initializes database
+Bootstrap ..> Views : creates
+Bootstrap ..> Models : creates
+Bootstrap ..> Controllers : creates
+
+Views ..> UI : uses
+Views ..> Facade : tag colors
+
+Controllers ..> Views : updates
+Controllers ..> Models : reads and modifies
+Controllers ..> Assembly : creates file items
+Models ..> Assembly : creates explorer tabs
+
+Assembly ..> Models : creates
+Assembly ..> Controllers : creates
+Assembly ..> Views : extends view classes
+
+Models ..> Observer : publishes events
+Controllers ..> Observer : receives events
+Models ..> Observer : subscribes to events
+
+Models ..> Facade : application operations
+Controllers ..> Facade : tags and favourites
+
+Facade ..> Tags : delegates
+Facade ..> Favourites : delegates
+Facade ..> Colors : color conversion
+
+Tags ..> Colors : generates colors
+
+Tags ..> TagContract : depends on
+Favourites ..> FavouriteContract : depends on
+
+TagAdapter ..|> TagContract
+FavouriteAdapter ..|> FavouriteContract
+
+Facade ..> TagAdapter : creates
+Facade ..> FavouriteAdapter : creates
+
+TagAdapter ..> SQLiteManager : executes SQL
+FavouriteAdapter ..> SQLiteManager : executes SQL
+
+Facade ..> SQLiteManager : schema and cleanup
+
+SQLiteManager --> Database : JDBC
+
+Controllers ..> FileOperations : file operations
+Controllers ..> CloudPaths : discovers locations
+
+FileOperations --> Filesystem : reads and modifies
+CloudPaths --> Filesystem : discovers paths
+Models ..> Filesystem : navigation and metadata
+Tags ..> Filesystem : validates paths
+Favourites ..> Filesystem : validates paths
+
+footer Logical component view - Selected architectural dependencies
+
+@enduml

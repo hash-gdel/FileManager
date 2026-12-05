@@ -692,6 +692,39 @@ The delivery workflow requires verification through an actual release.
 
 Local build reproducibility does not guarantee identical binaries across different operating systems, Maven versions or JDK versions.
 
+## 15. UML and Architectural Documentation
+
+The application architecture is documented using UML class,
+component and sequence diagrams.
+
+### Structural Diagrams
+
+- [Persistence architecture before refactoring](uml/persistence-before.svg)
+- [Persistence architecture after refactoring](uml/persistence-after.svg)
+- [Controller decomposition](uml/controller-structure.svg)
+- [Application component architecture](uml/application-architecture.svg)
+
+### Behavioral Diagrams
+
+- [Tag creation sequence](uml/tag-creation-sequence.svg)
+- [Observer-based file selection](uml/observer-sequence.svg)
+
+The diagrams illustrate the separation of responsibilities,
+dependency inversion, repository abstractions, controller
+composition and event-driven communication.
+
+They also document the remaining concrete dependencies.
+
+The before-refactoring persistence diagram is based on the
+recorded CK baseline revision rather than the untouched
+upstream project.
+
+PlantUML sources and rendered SVG diagrams are maintained
+together to support documentation consistency and version control.
+
+The complete documentation is available in the
+[UML documentation directory](uml/README.md).
+
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.

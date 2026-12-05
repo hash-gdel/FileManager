@@ -1,0 +1,92 @@
+@startuml
+
+title FileManager - Observer Pattern: File Selection
+
+skinparam shadowing false
+skinparam monochrome true
+skinparam sequenceMessageAlign center
+
+autonumber
+
+actor User
+
+boundary "Item / mainButton" as View
+control ItemController as IC
+participant "ItemModel\n<<subject>>" as IM
+participant "itemSupport:\nSwingPropertyChangeSupport" as IS
+control "ExplorerController\n<<observer>>" as EC
+participant "ExplorerModel\n<<subject>>" as EM
+participant "explorerSupport:\nSwingPropertyChangeSupport" as ES
+
+group Listener registration
+
+    IC -> IM : addPropertyChangeListener(\nNEW_SELECTION_STATUS, listener)
+    IM -> IS : addPropertyChangeListener(name, listener)
+
+    EC -> IM : addPropertyChangeListener(\nITEM_SELECTED, listener)
+    IM -> IS : addPropertyChangeListener(name, listener)
+
+    EC -> EM : addPropertyChangeListener(\nREMOVE_ALL_SELECTION, listener)
+    EM -> ES : addPropertyChangeListener(name, listener)
+
+    EC -> EM : addPropertyChangeListener(\nSELECTION_UPDATE, listener)
+    EM -> ES : addPropertyChangeListener(name, listener)
+
+end
+
+group Single file selection without Ctrl
+
+    User -> View : Left mouse click
+    View -> IC : MouseEvent
+    IC -> IM : itemSelected(false)
+
+    IM -> IS : firePropertyChange(\nITEM_SELECTED, false, this)
+
+    IS -> EC : newSelection(event)
+
+    EC -> EC : Extract ItemModel and Ctrl status
+
+    EC -> EM : newSelection(itemModel, false)
+
+    EM -> ES : firePropertyChange(\nREMOVE_ALL_SELECTION, null, selectedItems)
+
+    ES -> EC : clearSelection(event)
+
+    loop For each previously selected ItemModel
+
+        EC -> IM : setSelected(false)
+
+        IM -> IS : firePropertyChange(\nNEW_SELECTION_STATUS, null, false)
+
+        IS -> IC : setSelectionStatus(event)
+
+        IC -> View : mainButton.setSelected(false)
+
+    end
+
+    EM -> EM : Replace selectedItems list
+    EM -> EM : Add newly selected ItemModel
+
+    EM -> ES : firePropertyChange(\nSELECTION_UPDATE, null, selectedItems)
+
+    ES -> EC : selectionListUpdate(event)
+
+    EC -> IM : setSelected(true)
+
+    IM -> IS : firePropertyChange(\nNEW_SELECTION_STATUS, null, true)
+
+    IS -> IC : setSelectionStatus(event)
+
+    IC -> View : mainButton.setSelected(true)
+
+end
+
+note over IM, ES
+    Models publish property-change events.
+    Registered listeners receive notifications.
+    Models do not directly invoke controller methods.
+end note
+
+footer Single-selection scenario - Selected Observer interactions
+
+@enduml
