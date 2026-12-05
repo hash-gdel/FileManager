@@ -725,6 +725,42 @@ together to support documentation consistency and version control.
 The complete documentation is available in the
 [UML documentation directory](uml/README.md).
 
+## 16. Final Code Quality Assessment
+
+The final application was analyzed using CK and compared with
+the recorded baseline.
+
+### Main Results
+
+| Metric | Baseline | Final |
+|---|---:|---:|
+| Mean method complexity | 1.7395 | 1.6523 |
+| Maximum method complexity | 20 | 11 |
+| Methods and constructors with CC >= 10 | 3 | 2 |
+| Methods and constructors with LOC >= 50 | 5 | 4 |
+| Methods and constructors with LOC >= 100 | 2 | 1 |
+| DatabasesUtil LOC | 338 | 95 |
+| DatabasesUtil WMC | 63 | 28 |
+| DatabasesUtil LCOM | 311 | 29 |
+| ExplorerController LOC | 660 | 598 |
+
+The results demonstrate lower average and maximum method
+complexity, reduced concentration of responsibilities and
+improved structural organization.
+
+The total number of methods and total WMC increased due to
+method extraction, additional validation and architectural
+abstractions.
+
+Not every coupling or cohesion metric improved.
+
+The complete comparison, interpretation and remaining
+limitations are documented in the
+[Final Code Quality Assessment](metrics/final/FINAL.md).
+
+Raw CK measurements are available in the baseline and final
+metrics directories.
+
 ## Conclusion
 
 The final quality assessment will compare the refactored implementation with the recorded baseline.
